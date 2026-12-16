@@ -7,50 +7,120 @@ from .kb import Clause, var_index, N
 
 class LogicalBoltzmannMachine:
     def __init__(self, clauses: List[Clause], lam: float = 10.0):
+        if not np.isfinite(lam) or lam <= 0:
+            raise ValueError("lam must be finite and positive")
         self.clauses = clauses
         self.lam = lam
         self._clause_idx = self._precompute()
 
     def _precompute(self):
-        """Para cada cláusula, lista de (idx0, sign) (TODO)."""
-        # TODO
-        raise NotImplementedError
+        """Para cada cláusula, lista de (idx0, sign)."""
+        return [[(var_index(r, c, k) - 1, sign) for r, c, k, sign in clause]
+                for clause in self.clauses]
 
     def clause_violation(self, x: np.ndarray, i: int) -> float:
-        """phi_i(x) = PROD (1 - val_x(l)) (TODO)."""
-        # TODO
-        raise NotImplementedError
+        """phi_i(x) = PROD (1 - val_x(l))."""
+        return float(np.prod([1.0 - (x[idx] if sign == 1 else 1.0 - x[idx])
+                              for idx, sign in self._clause_idx[i]]))
 
     def energy(self, x: np.ndarray) -> float:
-        """E(x) = lambda * SUM_i phi_i(x) (TODO)."""
-        # TODO
-        raise NotImplementedError
+        """E(x) = lambda * SUM_i phi_i(x)."""
+        return float(self.lam * sum(self.clause_violation(x, i)
+                                    for i in range(len(self.clauses))))
 
     def n_violations(self, x: np.ndarray) -> int:
-        """Número de cláusulas violadas (TODO)."""
-        # TODO
-        raise NotImplementedError
+        """Número de cláusulas violadas."""
+        return sum(self.clause_violation(x, i) > 0 for i in range(len(self.clauses)))
 
     def sample(self, x_init, n_steps=20_000, tau_init=5.0, tau_final=0.05,
-               rng=None):
+               rng=None, fixed=None):
         """SA com Metropolis-Hastings. Retorna (best_x, best_energy, trace)
-        (TODO). O trace é lista de (step, energy, n_viol)."""
-        # TODO
-        raise NotImplementedError
+       . O trace é lista de (step, energy, n_viol)."""
+        if n_steps < 0 or tau_init <= 0 or tau_final <= 0:
+            raise ValueError("Invalid annealing schedule")
+        rng = np.random.default_rng() if rng is None else rng
+        x = np.array(x_init, dtype=float, copy=True).reshape(N ** 3)
+        if not np.all((x == 0) | (x == 1)):
+            raise ValueError("Sampling requires a binary state")
+        fixed = np.zeros(N ** 3, dtype=bool) if fixed is None else np.asarray(fixed, dtype=bool)
+        free = np.flatnonzero(~fixed)
+        affected = [set() for _ in range(N ** 3)]
+        for i, clause in enumerate(self._clause_idx):
+            for idx, _ in clause:
+                affected[idx].add(i)
+        violations = np.array([self.clause_violation(x, i) for i in range(len(self.clauses))])
+        energy = float(self.lam * violations.sum())
+        best_x, best_energy = x.copy(), energy
+        trace = [(0, energy, int(np.count_nonzero(violations)))]
+        for step in range(1, n_steps + 1):
+            if not len(free) or best_energy == 0:
+                break
+            idx = int(rng.choice(free))
+            changed = [idx]
+            # Symmetric one-bit and two-bit proposals; pairs allow value swaps.
+            peers = [j for j in range(idx // N * N, idx // N * N + N)
+                     if j != idx and not fixed[j]]
+            if peers and rng.random() < 0.5:
+                changed.append(int(rng.choice(peers)))
+            touched = sorted(set().union(*(affected[j] for j in changed)))
+            x[changed] = 1 - x[changed]
+            proposed = np.array([self.clause_violation(x, i) for i in touched])
+            delta = float(self.lam * (proposed.sum() - violations[touched].sum()))
+            fraction = (step - 1) / max(1, n_steps - 1)
+            tau = tau_init * (tau_final / tau_init) ** fraction
+            if delta <= 0 or rng.random() < np.exp(-delta / tau):
+                violations[touched] = proposed
+                energy = float(self.lam * violations.sum())
+                if energy < best_energy:
+                    best_x, best_energy = x.copy(), energy
+            else:
+                x[changed] = 1 - x[changed]
+            trace.append((step, energy, int(np.count_nonzero(violations))))
+        return best_x, best_energy, trace
 
     def solve(self, board, n_restarts=3, n_steps=20_000, seed=0) -> dict:
-        """Retorna dict com 'x', 'board', 'energy', 'n_viol', 'trace' (TODO)."""
-        # TODO
-        raise NotImplementedError
+        """Retorna dict com 'x', 'board', 'energy', 'n_viol', 'trace'."""
+        if n_restarts < 1:
+            raise ValueError("n_restarts must be positive")
+        rng = np.random.default_rng(seed)
+        fixed = np.repeat(np.asarray(board).reshape(-1) != 0, N)
+        runs = []
+        best_x, best_energy = None, float("inf")
+        for restart in range(n_restarts):
+            initial = board_to_state(board, rng=rng)
+            x, energy, trace = self.sample(initial, n_steps=n_steps, rng=rng, fixed=fixed,
+                                                   tau_init=5.0 * self.lam, tau_final=0.05 * self.lam)
+            runs.append({"restart": restart, "trace": trace})
+            if energy < best_energy:
+                best_x, best_energy = x, energy
+            if best_energy == 0:
+                break
+        return {"x": best_x, "board": state_to_board(best_x, board),
+                "energy": best_energy, "n_viol": self.n_violations(best_x),
+                "trace": runs, "steps": sum(run["trace"][-1][0] for run in runs),
+                "restarts": len(runs), "converged": self.n_violations(best_x) == 0}
 
 
 def board_to_state(board, noise=0.1, rng=None):
-    """Tabuleiro 4x4 -> x (64,) com ruído Bernoulli (TODO)."""
-    # TODO
-    raise NotImplementedError
+    """Tabuleiro 4x4 -> x (64,) com ruído Bernoulli."""
+    if not 0 <= noise <= 1:
+        raise ValueError("noise must lie in [0, 1]")
+    rng = np.random.default_rng() if rng is None else rng
+    x = np.zeros((N, N, N), dtype=float)
+    for r in range(N):
+        for c in range(N):
+            if board[r][c]:
+                x[r, c, board[r][c] - 1] = 1
+            else:
+                x[r, c] = rng.binomial(1, noise, size=N)
+    return x.reshape(-1)
 
 
 def state_to_board(x, original):
-    """x (64,) -> tabuleiro 4x4 preservando fixas (TODO)."""
-    # TODO
-    raise NotImplementedError
+    """x (64,) -> tabuleiro 4x4 preservando fixas."""
+    solution = (np.asarray(x).reshape(N, N, N).argmax(axis=-1) + 1).tolist()
+    for r in range(N):
+        for c in range(N):
+            if original[r][c]:
+                solution[r][c] = int(original[r][c])
+    return solution

@@ -10,15 +10,27 @@ from .kb import N, BLOCK, N_BLOCKS
 if not hasattr(_ltn, "LTNObject"):
     raise ImportError("Este solver requer LTNtorch, que fornece a API ltn para PyTorch.")
 
+
+class _AggregProbOr(_ltn.fuzzy_ops.AggregationOperator):
+    """Disjunção existencial 1 - prod(1 - x), com gradientes para todas as opções."""
+
+    def __call__(self, xs, dim=None, keepdim=False):
+        complements = 1.0 - xs
+        if dim is None:
+            return 1.0 - complements.prod()
+        if isinstance(dim, int):
+            dim = (dim,)
+        for axis in sorted(dim, reverse=True):
+            complements = complements.prod(dim=axis, keepdim=keepdim)
+        return 1.0 - complements
+
+
 # Operadores locais: mantêm a notação fornecida em R1 sem modificar o pacote ltn.
-_not = _ltn.Connective(_ltn.fuzzy_ops.NotStandard())
-_forall_min = _ltn.Quantifier(_ltn.fuzzy_ops.AggregMin(), quantifier="f")
 ltn = SimpleNamespace(
-    Not=_not,
+    Not=_ltn.Connective(_ltn.fuzzy_ops.NotStandard()),
     And=_ltn.Connective(_ltn.fuzzy_ops.AndProd(stable=False)),
     Implies=_ltn.Connective(_ltn.fuzzy_ops.ImpliesReichenbach(stable=False)),
-    # exists = max = 1 - min(1 - x); a pequena inicialização aleatória desfaz empates.
-    Exists=lambda variables, formula: _not(_forall_min(variables, _not(formula))),
+    Exists=_ltn.Quantifier(_AggregProbOr(), quantifier="e"),
     Forall=_ltn.Quantifier(_ltn.fuzzy_ops.AggregPMeanError(p=4), quantifier="f"),
     eq=_ltn.Predicate(func=lambda a, b: (a == b).float()),
     SatAgg=_ltn.fuzzy_ops.SatAgg(),
@@ -96,7 +108,10 @@ def prefilled_loss(x_tensor, board):
 def _rule_satisfaction(model):
     def variable(name, size=N):
         indices = torch.arange(size, device=model.x_tensor.device)
-        return _ltn.Variable(name, indices, add_batch_dim=False)
+        var = _ltn.Variable(name, indices, add_batch_dim=False)
+        # LTNtorch escolhe CUDA automaticamente; siga o dispositivo do modelo.
+        var.value = var.value.to(model.x_tensor.device)
+        return var
 
     r, c, k = (variable(name) for name in ("r", "c", "k"))
     r1, r2 = variable("r1"), variable("r2")
