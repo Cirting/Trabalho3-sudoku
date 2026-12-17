@@ -3,8 +3,12 @@
 **Disciplina:** Inteligência Artificial Neuro-Simbólica
 **Professor:** Edjard Mota — ICOMP/UFAM
 **Prazo:** 3 semanas (ver ENUNCIADO.pdf)
+**Repositório:** https://github.com/Cirting/Trabalho3-sudoku
 
-Este é um template. Faça fork e entregue o link do seu repositório GitHub.
+Status: KB (R1–R5), LTN, LBM, MaxSAT com 3 heurísticas, experimentos
+(30 tabuleiros 4x4 × 3 seeds) e **bônus 9x9** (`sudoku_9x9/`) implementados.
+Análise crítica em [docs/ANALISE.md](docs/ANALISE.md); resultados resumidos
+em [Resultados](#resultados).
 
 ---
 
@@ -36,33 +40,34 @@ mesma base de conhecimento (as regras do Sudoku):
 
 ## Instalação
 
-Requer Python 3.10+.
+Requer Python 3.10+ (experimentos rodados com Python 3.14, torch 2.16 CPU,
+LTNtorch). O pacote do LTN é `LTNtorch` (importado como `ltn`).
 
 ```bash
-python3.10 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-No Windows, o comando de ativação é:
+**Windows:** o ambiente usado nos experimentos foi criado no **WSL**
+(Ubuntu). O `.venv` existente é um ambiente Linux; no Windows nativo, crie
+outro ambiente (`python -m venv .venv` + `.venv\Scripts\activate`) ou rode
+pelo WSL:
 
 ```bash
-.venv\Scripts\activate
+wsl -e bash -lc 'cd "/mnt/c/.../IA Final" && .venv/bin/python -m pytest -v'
 ```
 
 ---
 
-## Verificação rápida da instalação
-
-Com o ambiente virtual ativo, execute:
+## Verificação da instalação (testes)
 
 ```bash
-python -m sudoku.kb
+python -m pytest -v
 ```
 
-Deve aparecer um `NotImplementedError` — **isso é o esperado**, porque as
-funções ainda são stubs vazios que você vai implementar. Se aparecer esse
-erro, sua instalação está correta.
+A suíte (KB, LTN, LBM, MaxSAT, experimentos e 9x9) roda solvers reais e
+leva alguns minutos.
 
 ---
 
@@ -70,24 +75,29 @@ erro, sua instalação está correta.
 
 ```
 trabalho3-sudoku/
-├── README.md                        ← este arquivo (atualize ao terminar)
+├── README.md
 ├── ENUNCIADO.tex / .pdf             ← enunciado completo
 ├── requirements.txt
-├── .gitignore
 ├── docs/
-│   ├── teoria.md                    ← leitura obrigatória
-│   ├── neurosymbolic_resumo.md      ← resumo de NeSy AI
-│   └── ANALISE.md                   ← template que você preenche (entrega)
-├── sudoku/
-│   ├── __init__.py
-│   ├── kb.py                        ← cláusulas R1–R5 (TODO)
-│   ├── ltn_solver.py                ← solucionador LTN (TODO em R2–R4)
-│   ├── lbm_solver.py                ← solucionador LBM (TODO)
-│   ├── maxsat_repair.py             ← laço MaxSAT (TODO)
-│   ├── experiments.py               ← reprodução dos experimentos (TODO)
-│   └── _grader.py                   ← NÃO MODIFICAR (uso do professor)
-└── data/
-    └── sample_boards.csv            ← 6 tabuleiros de exemplo
+│   ├── teoria.md / neurosymbolic_resumo.md
+│   └── ANALISE.md                   ← análise crítica (entrega)
+├── sudoku/                          ← 4x4
+│   ├── kb.py                        ← cláusulas R1–R5 (448 + pistas)
+│   ├── ltn_solver.py                ← LTN (LTNtorch), gradiente
+│   ├── lbm_solver.py                ← LBM, energia + simulated annealing
+│   ├── maxsat_repair.py             ← laço de reparo, heurísticas degree/random/greedy
+│   ├── experiments.py               ← benchmark, métricas, tabelas
+│   └── boards.py                    ← gerador/contador de instâncias (só p/ benchmark)
+├── sudoku_9x9/                      ← bônus 9x9 (mesmos algoritmos, N=9)
+│   ├── kb.py, ltn_solver.py, lbm_solver.py, maxsat_repair.py
+│   └── experiments.py               ← atalho para o benchmark 9x9
+├── data/
+│   ├── sample_boards.csv            ← 6 tabuleiros fornecidos
+│   ├── generated_4x4.csv            ← 24 tabuleiros gerados (seed 2026)
+│   ├── benchmark_4x4.csv            ← 6 fornecidos + 24 gerados = 10 por dificuldade
+│   └── benchmark_9x9.csv            ← 9 tabuleiros 9x9 gerados (seed 2026)
+├── tests/                           ← pytest
+└── results*.csv / *.json            ← saídas dos experimentos (ver abaixo)
 ```
 
 ---
@@ -188,17 +198,62 @@ Isso salva um `.cnf` por instância, útil para debug.
 
 ## Como rodar os experimentos
 
-Depois de implementar tudo, execute a partir da raiz do projeto:
+A partir da raiz do projeto:
 
 ```bash
-python -m sudoku.experiments \
-    --benchmark data/sample_boards.csv \
-    --out results.csv \
-    --methods ltn lbm ltn+maxsat lbm+maxsat \
-    --timeout 120
+# 4x4: 30 tabuleiros, 3 seeds e 8 configurações por tabuleiro e seed
+python -m sudoku.experiments --benchmark data/benchmark_4x4.csv --out results.csv \
+    --seeds 0 1 2 --timeout 120 --workers 3
+
+# só os 6 tabuleiros fornecidos
+python -m sudoku.experiments --benchmark data/sample_boards.csv --out results_sample.csv
+
+# reproduzir o bônus 9x9 (seed 0, timeout 60 s)
+python -m sudoku_9x9.experiments --workers 4 --timeout 60
+
+# refazer as tabelas a partir de um results.csv existente, sem rodar solvers
+python -m sudoku.experiments --out results.csv --summarize-only
+
+# (re)gerar instâncias / contar soluções de um CSV
+python -m sudoku.boards --n 4 --per-difficulty 8 --seed 2026 --out data/generated_4x4.csv
+python -m sudoku.boards --count data/benchmark_4x4.csv
 ```
 
-Isso gera `results.csv` com uma linha por (tabuleiro × método).
+Cada execução roda num processo trabalhador isolado com **timeout real**
+(o processo é encerrado). O aquecimento único do torch (~10 s, importação
+de `torch._dynamo`) acontece antes e não entra no tempo medido. `--workers`
+roda N processos em paralelo, cada um com 1 thread do torch.
+
+Arquivos gerados (prefixo = `--out`):
+
+| Arquivo | Conteúdo |
+|---|---|
+| `results.csv` | uma linha por execução: método, heurística, seed, status, desfecho, tempo, iterações, violações (total e por regra R1–R5), reparos, preservação das pistas, tabuleiro final |
+| `results.summary.csv` | médias, variâncias (amostrais) e taxas por método × dificuldade |
+| `results.summary_heuristics.csv` | idem por método × heurística × dificuldade |
+| `results.outcomes.csv` | desfechos: resolvido com as pistas originais × com pistas relaxadas × não resolvido × timeout |
+| `results.pairwise*.csv` | LTN × LBM par a par (mesmo tabuleiro e seed): solução idêntica, células diferentes, quem foi mais rápido, concordância |
+| `results.stability.csv` | variação entre seeds por tabuleiro |
+| `results.rule_profile.csv` | regras violadas nas execuções que falham |
+| `results.histories.json` | histórico MaxSAT (violações, células resetadas) de todas as execuções |
+| `results.repair_traces.json` | casos completos de reparo com o trace integral do LTN/LBM |
+
+`iterations` soma unidades diferentes: épocas do Adam no LTN e passos de
+Metropolis no LBM (coluna `iteration_unit` nos resumos).
+
+## Resultados
+
+| Método | Execuções 4×4 | Soluções com pistas originais | Soluções após relaxamento | Total resolvido |
+|---|---:|---:|---:|---:|
+| LTN | 90 | 68 | 0 | 68 |
+| LBM | 90 | 84 | 0 | 84 |
+| LTN + MaxSAT | 270 | 216 | 37 | 253 |
+| LBM + MaxSAT | 270 | 252 | 18 | 270 |
+
+O bônus 9×9 registrou 16 soluções com as pistas originais em 72 execuções.
+Duas execuções terminaram com violações e 54 atingiram o limite de 60 segundos.
+Os detalhes estão no [resumo 4×4](results.summary.csv), no
+[resumo 9×9](results_9x9.summary.csv) e no [relatório PDF](relatorio.pdf).
 
 ---
 

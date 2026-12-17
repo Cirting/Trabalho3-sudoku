@@ -18,7 +18,7 @@ DEFAULTS = ["--benchmark", "data/benchmark_9x9.csv", "--out", "results_9x9.csv",
 
 def main(argv=None):
     """Argumentos explícitos sobrescrevem os padrões (o último valor vence)."""
-    _main(DEFAULTS + list(sys.argv[1:] if argv is None else argv))
+    _main(DEFAULTS + list(sys.argv[1:] if argv is None else argv), expected_size=9)
 
 
 if __name__ == "__main__":

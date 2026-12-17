@@ -1,0 +1,7 @@
+difficulty,method_a,method_b,pairs_n,identical,cells_diff_mean,time_a_mean,time_b_mean,faster_a,faster_b,faster_tie,identical_solutions,first_a,first_b,first_tie,first_neither,both_solved,only_a,only_b,both_failed
+easy,ltn,lbm,3,1,0.0,28.536334641666656,43.19564894766668,1,2,0,1,1,1,0,1,1,1,0,1
+medium,ltn,lbm,3,0,,55.3938834863333,60.113320961000035,1,2,0,0,1,0,0,2,0,1,0,2
+hard,ltn,lbm,3,0,,60.081855350666615,52.81121800300002,1,2,0,0,0,0,0,3,0,0,0,3
+easy,ltn+maxsat,lbm+maxsat,9,3,0.0,27.750481790444454,44.685733038666655,7,2,0,3,4,2,0,3,3,3,0,3
+medium,ltn+maxsat,lbm+maxsat,9,0,,51.11758841811112,60.107882425888874,8,1,0,0,3,0,0,6,0,3,0,6
+hard,ltn+maxsat,lbm+maxsat,9,0,,60.0778048131111,60.05892703822224,3,6,0,0,0,0,0,9,0,0,0,9

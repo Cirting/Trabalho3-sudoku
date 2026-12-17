@@ -51,7 +51,7 @@ def test_kb_counts_and_indexing():
 def test_ltn_block_view_matches_kb_blocks():
     model = LTNSudoku()
     with torch.no_grad():
-        model.x_tensor.copy_(torch.arange(729, dtype=torch.float32).reshape(9, 9, 9))
+        model.x_tensor.copy_(torch.linspace(-2, 2, 729).reshape(9, 9, 9))
     for b in range(1, 10):
         for (r, c) in block_cells(b):
             dr, dc = (r - 1) % 3, (c - 1) % 3
@@ -110,7 +110,15 @@ def test_experiment_harness_runs_9x9(tmp_path):
     assert bench.n_clues[0] == 78 and len(bench.board[0]) == 9
     assert len(exp.rule_labels(board)) == 11988 + 78
     with exp.Runner() as runner:
-        for method in ("ltn", "lbm+maxsat"):
+        for method in exp.METHODS:
             row = exp.run_one(board, method, timeout=300, seed=0, runner=runner)
             assert row["status"] == "ok" and row["outcome"] == "solved_original"
             assert row["board"] == SOLUTION
+
+
+def test_bonus_rejects_4x4_before_writing(tmp_path):
+    from sudoku_9x9.experiments import main
+    out = tmp_path / "bonus.csv"
+    with pytest.raises(SystemExit) as error:
+        main(["--benchmark", "data/sample_boards.csv", "--out", str(out)])
+    assert error.value.code == 2 and not out.exists()

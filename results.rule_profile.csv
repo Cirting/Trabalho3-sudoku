@@ -1,0 +1,11 @@
+method,difficulty,failed_runs,viol_R1,viol_R2,viol_R3,viol_R4,viol_R5
+lbm,hard,3,0.0,6.0,8.0,6.0,0.0
+lbm,medium,3,0.0,6.0,8.0,6.0,0.0
+lbm+maxsat,hard,9,0.0,0.0,0.0,0.0,12.0
+lbm+maxsat,medium,9,0.0,0.0,0.0,0.0,9.0
+ltn,easy,2,0.0,10.0,10.0,10.0,0.0
+ltn,hard,10,0.0,26.0,28.0,24.0,0.0
+ltn,medium,10,0.0,28.0,32.0,28.0,0.0
+ltn+maxsat,easy,3,0.0,0.0,0.0,0.0,3.0
+ltn+maxsat,hard,27,0.0,14.0,14.0,14.0,21.0
+ltn+maxsat,medium,19,0.0,10.0,10.0,10.0,23.0

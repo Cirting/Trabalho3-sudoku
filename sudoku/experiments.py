@@ -99,7 +99,7 @@ def load_benchmark(path: Path) -> pd.DataFrame:
             numbers = [float(v) for v in cells]
         except (TypeError, ValueError):
             raise ValueError(f"Linha {idx}: valores não numéricos") from None
-        if any(pd.isna(v) or v != int(v) or not 0 <= v <= N for v in numbers):
+        if any(not 0 <= v <= N or not v.is_integer() for v in numbers):
             raise ValueError(f"Linha {idx}: valores devem ser inteiros de 0 a {N}")
         if difficulty not in DIFFICULTIES:
             raise ValueError(f"Linha {idx}: dificuldade desconhecida {difficulty!r}")
@@ -314,8 +314,8 @@ class Runner:
             if self._process is not None:
                 self._kill()
             self._start()
-        self._conn.send((board, method, seed, heuristic))
         start = time.perf_counter()
+        self._conn.send((board, method, seed, heuristic))
         deadline = start + timeout
         partial = []
         while True:
@@ -449,6 +449,7 @@ def seed_stability(df: pd.DataFrame) -> pd.DataFrame:
     """Para cada (método, heurística, tabuleiro): variação entre seeds."""
     df = _prepare(df)
     df["board_key"] = df["board"].map(lambda b: json.dumps(b) if isinstance(b, list) else None)
+    df.loc[~df.solved, "board_key"] = None
     keys = ["method", "heuristic", "board_idx", "difficulty"]
     return df.groupby(keys).agg(
         seeds=("seed", "nunique"), solved=("solved", "sum"),
@@ -487,6 +488,11 @@ def pairwise(df: pd.DataFrame, a: str = "ltn", b: str = "lbm") -> pd.DataFrame:
         [_cells_diff(x, y) for x, y in zip(pairs.board_a, pairs.board_b)], dtype=object,
         index=pairs.index), errors="coerce")
     pairs["identical"] = pairs["cells_diff"].eq(0)
+    pairs["identical_solutions"] = pairs.identical & pairs.solved_a & pairs.solved_b
+    pairs["first_converged"] = [
+        ("a" if ta < tb else "b" if tb < ta else "tie") if sa and sb else
+        "a" if sa else "b" if sb else "neither"
+        for sa, sb, ta, tb in zip(pairs.solved_a, pairs.solved_b, pairs.time_a, pairs.time_b)]
     pairs["faster"] = ["a" if ta < tb else "b" if tb < ta else "tie"
                        for ta, tb in zip(pairs.time_a, pairs.time_b)]
     pairs["agreement"] = [("both_solved" if sa and sb else "only_a" if sa else
@@ -507,6 +513,9 @@ def pairwise_summary(pairs: pd.DataFrame, by=("difficulty",)) -> pd.DataFrame:
                        time_a_mean=("time_a", "mean"), time_b_mean=("time_b", "mean"))
     for who in ("a", "b", "tie"):
         table[f"faster_{who}"] = groups["faster"].apply(lambda s, w=who: int((s == w).sum()))
+    table["identical_solutions"] = groups["identical_solutions"].sum()
+    for who in ("a", "b", "tie", "neither"):
+        table[f"first_{who}"] = groups["first_converged"].apply(lambda s, w=who: int((s == w).sum()))
     for label in ("both_solved", "only_a", "only_b", "both_failed"):
         table[label] = groups["agreement"].apply(lambda s, l=label: int((s == l).sum()))
     table.insert(0, "method_b", b)
@@ -559,6 +568,14 @@ def run_record(row: dict) -> dict:
     return record
 
 
+def _save_json(path, records, **kwargs):
+    """Preserva o último histórico completo se a escrita for interrompida."""
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with temporary.open("w", encoding="utf-8") as stream:
+        json.dump(records, stream, **kwargs)
+    temporary.replace(path)
+
+
 def save_results(rows, output, trace_cases=None):
     """Grava o CSV (uma linha por execução) e o JSON de históricos."""
     output = Path(output)
@@ -570,11 +587,9 @@ def save_results(rows, output, trace_cases=None):
                 record[key] = json.dumps(record[key])
         records.append(record)
     pd.DataFrame(records).to_csv(output, index=False)
-    output.with_suffix(".histories.json").write_text(
-        json.dumps([run_record(row) for row in rows], indent=1), encoding="utf-8")
+    _save_json(output.with_suffix(".histories.json"), [run_record(row) for row in rows], indent=1)
     if trace_cases is not None:
-        output.with_suffix(".repair_traces.json").write_text(
-            json.dumps(trace_cases, separators=(",", ":")), encoding="utf-8")
+        _save_json(output.with_suffix(".repair_traces.json"), trace_cases, separators=(",", ":"))
 
 
 def _case_key(row):
@@ -641,12 +656,35 @@ def _order(row):
 
 
 def run_benchmark(bench, methods=METHODS, heuristics=HEURISTICS, seeds=(0, 1, 2),
-                  timeout=120.0, workers=1, out=None, trace_cases_per_group=1, log=print):
+                  timeout=120.0, workers=1, out=None, trace_cases_per_group=1, log=print,
+                  resume=False):
     """Executa todas as combinações; grava parciais em `out` a cada execução."""
     tasks = build_tasks(bench, methods, heuristics, seeds)
     keeper = _TraceKeeper(trace_cases_per_group)
     rows, lock, local = [], threading.Lock(), threading.local()
     runners = []
+    total = len(tasks)
+    if resume:
+        if out is None:
+            raise ValueError("Retomada exige arquivo de saída")
+        path = Path(out)
+        rows = json.loads(path.with_suffix(".histories.json").read_text(encoding="utf-8"))
+        pending = {(task[0], *task[3:]): task for task in tasks}
+        for row in rows:
+            key = (row["board_idx"], row["seed"], row["method"], row["heuristic"])
+            task = pending.pop(key, None)
+            if (task is None or task[1] != row["difficulty"] or task[2] != row["initial_board"]
+                    or row["timeout"] != timeout):
+                raise ValueError(f"Resultado duplicado ou incompatível: {key}")
+            row["history"] = row.pop("maxsat_history")
+        tasks = list(pending.values())
+        traces = path.with_suffix(".repair_traces.json")
+        if traces.exists():
+            for case in json.loads(traces.read_text(encoding="utf-8")):
+                case["history"] = case.pop("maxsat_history")
+                if any(_order(row) == _order(case) and row["time"] == case["time"]
+                       and row["initial_board"] == case["initial_board"] for row in rows):
+                    keeper.offer(case)
 
     def work(task):
         if not hasattr(local, "runner"):
@@ -662,8 +700,9 @@ def run_benchmark(bench, methods=METHODS, heuristics=HEURISTICS, seeds=(0, 1, 2)
 
     try:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(work, task) for task in tasks]
+            futures = {pool.submit(work, task) for task in tasks}
             for future in as_completed(futures):
+                futures.remove(future)
                 row = future.result()
                 with lock:
                     keeper.offer(row)
@@ -671,8 +710,8 @@ def run_benchmark(bench, methods=METHODS, heuristics=HEURISTICS, seeds=(0, 1, 2)
                     rows.append({**row, "solver_calls": [_compact_call(c) for c in row["solver_calls"]]})
                     rows.sort(key=_order)
                     if out is not None:
-                        save_results(rows, out)
-                log(f"[{len(rows)}/{len(tasks)}] board={row['board_idx']} ({row['difficulty']}) "
+                        save_results(rows, out, trace_cases=keeper.cases() if row.get("n_repairs") else None)
+                log(f"[{len(rows)}/{total}] board={row['board_idx']} ({row['difficulty']}) "
                     f"seed={row['seed']} {row['method']}/{row['heuristic']} "
                     f"status={row['status']} outcome={row['outcome']} "
                     f"time={row['time']:.2f}s repairs={row['n_repairs']}")
@@ -707,7 +746,7 @@ def write_summaries(df: pd.DataFrame, out: Path) -> Dict[str, pd.DataFrame]:
     return tables
 
 
-def main(argv=None):
+def main(argv=None, *, expected_size=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--benchmark", type=Path, default=Path("data/sample_boards.csv"))
     ap.add_argument("--out", type=Path, default=Path("results.csv"))
@@ -716,6 +755,7 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=120.0)
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--seed", type=int, help="atalho para uma única seed")
+    ap.add_argument("--resume", action="store_true", help="retoma pelo histórico salvo")
     ap.add_argument("--workers", type=int, default=1,
                     help="processos trabalhadores em paralelo (1 thread torch cada)")
     ap.add_argument("--trace-cases-per-group", type=int, default=1,
@@ -726,13 +766,18 @@ def main(argv=None):
     if args.workers < 1 or args.trace_cases_per_group < 0:
         ap.error("--workers deve ser >= 1 e --trace-cases-per-group >= 0")
     if args.summarize_only:
-        tables = write_summaries(load_results(args.out), args.out)
+        frame = load_results(args.out)
+        if expected_size and not frame.initial_board.map(lambda b: len(b) == expected_size).all():
+            ap.error(f"Resultados incompatíveis com {expected_size}x{expected_size}")
+        tables = write_summaries(frame, args.out)
     else:
         seeds = [args.seed] if args.seed is not None else args.seeds
         bench = load_benchmark(args.benchmark)
+        if expected_size and len(bench.board.iloc[0]) != expected_size:
+            ap.error(f"Benchmark incompatível com {expected_size}x{expected_size}")
         start = time.perf_counter()
         rows, cases = run_benchmark(bench, args.methods, args.heuristics, seeds, args.timeout,
-                                    args.workers, args.out, args.trace_cases_per_group)
+                                    args.workers, args.out, args.trace_cases_per_group, resume=args.resume)
         tables = write_summaries(pd.DataFrame(rows), args.out)
         print(f"\n{len(rows)} execuções em {time.perf_counter() - start:.1f} s; "
               f"{len(cases)} caso(s) completo(s) de reparo em "

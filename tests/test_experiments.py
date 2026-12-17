@@ -236,6 +236,7 @@ def test_pairwise_comparison_and_agreement():
     assert pairs.cells_diff[0] == 0 and pairs.cells_diff[1] == expected == 14
     assert pd.isna(pairs.cells_diff[2])
     assert pairs.faster.tolist() == ["b", "a", "b"]
+    assert pairs.first_converged.tolist() == ["b", "b", "neither"]
     assert pairs.agreement.tolist() == ["both_solved", "only_b", "both_failed"]
     summary = exp.pairwise_summary(pairs).iloc[0]
     assert summary.method_a == "ltn" and summary.method_b == "lbm"
@@ -309,3 +310,26 @@ def test_cli_generates_result_files(tmp_path, capsys):
     cases = json.loads(out.with_suffix(".repair_traces.json").read_text())
     assert cases and all(c["n_repairs"] >= 1 and c["solver_calls"][0]["trace"] for c in cases)
     assert "Resumo por método e dificuldade" in capsys.readouterr().out
+
+
+def test_failed_boards_are_not_solutions():
+    rows = [_row(m, "hard", False, 1.0, 3) for m in ("ltn", "lbm")]
+    frame = pd.DataFrame(rows)
+    assert exp.seed_stability(frame).distinct_solutions.sum() == 0
+    assert not exp.pairwise(frame).identical_solutions.any()
+
+
+def test_resume_reuses_matching_rows_only(tmp_path, monkeypatch):
+    out = tmp_path / "partial.csv"
+    bench = pd.DataFrame([dict(board_idx=0, board=VALID, difficulty="easy")])
+    saved = dict(_row("ltn", "easy", True, 1.0, 0), timeout=120, initial_board=VALID)
+    exp.save_results([saved], out)
+    calls = []
+    def run(board, method, **kwargs):
+        calls.append(kwargs["seed"])
+        return dict(saved, seed=kwargs["seed"])
+    monkeypatch.setattr(exp, "run_one", run)
+    rows, _ = exp.run_benchmark(bench, methods=["ltn"], seeds=[0, 1], out=out, resume=True)
+    assert calls == [1] and len(rows) == 2
+    with pytest.raises(ValueError):
+        exp.run_benchmark(bench, methods=["ltn"], seeds=[0, 1], out=out, resume=True, timeout=5)
