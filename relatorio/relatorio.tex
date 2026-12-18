@@ -25,7 +25,7 @@
 \setlength{\emergencystretch}{3em}
 \renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{5pt plus 2pt minus 2pt}
 \newcommand{\pq}[1]{\par\smallskip\noindent\textbf{#1}\ }
 
 \title{Raciocínio Neuro-Simbólico Aplicado ao Sudoku:\\Uma Análise Comparativa entre LTN, LBM e MaxSAT}
@@ -47,7 +47,7 @@
 \begin{abstract}
 This paper compares differentiable reasoning with Logic Tensor Networks (LTN) and sampling with Logical
 Boltzmann Machines (LBM) on 4$\times$4 Sudoku, complemented by a MaxSAT-inspired repair loop. Across 720 runs,
-standalone LTN and LBM solved 75.56\% and 93.33\% of their attempts. With repair, the LBM satisfied the active
+standalone LTN and LBM solved 75.56\% and 93.33\% of their attempts (80.95\% and 100\% of the solvable ones). With repair, the LBM satisfied the active
 constraints in 100\% of runs, preserving all original clues in 93.33\%. With unit propagation
 and exact MaxSAT, a hybrid solved every solvable board keeping all clues. A 9$\times$9 extension examines scalability.
 \end{abstract}
@@ -55,7 +55,7 @@ and exact MaxSAT, a hybrid solved every solvable board keeping all clues. A 9$\t
 \begin{resumo}
 Este artigo compara o raciocínio por diferenciação (LTN) e por amostragem (LBM) no Sudoku 4$\times$4,
 complementados por um laço de reparo inspirado em MaxSAT. Em 720 execuções, LTN e LBM isolados resolveram
-75,56\% e 93,33\% das tentativas. Com reparo, o LBM satisfez as restrições ativas em 100\% das execuções e
+75,56\% e 93,33\% das tentativas (80,95\% e 100\% das que têm solução). Com reparo, o LBM satisfez as restrições ativas em 100\% das execuções e
 preservou todas as pistas originais em 93,33\%. Um híbrido com
 propagação unitária e MaxSAT exato resolveu todos os tabuleiros com solução sem alterar pistas. Avalia-se também a
 extensão 9$\times$9.
@@ -132,7 +132,7 @@ limite de tempo (Tabela~\ref{tab:geral}).
 \begin{table}[H]
 \centering\footnotesize
 \caption{Métricas por dificuldade e método. Var. é a variância amostral; Viol., as violações residuais na KB ativa;
-Iter., épocas (LTN) ou passos (LBM).}
+Iter., épocas (LTN) ou passos (LBM). Viol., Iter. e Reparos não incluem as cinco execuções interrompidas.}
 \label{tab:geral}
 \begin{tabular}{llrrrrrrr}
 \toprule
@@ -157,10 +157,11 @@ Difícil & LTN & 66,67 & 66,67 & 19,56 & 881,42 & 2,60 & 720 & --\\
 \end{table}
 
 Com 90 tentativas por configuração (Tabela~\ref{tab:heur}), o reparo levou o LTN de 75,56\% para 93,70\% na KB
-ativa, mas o ganho com todas as pistas originais foi de 4,44 pontos percentuais. No LBM, a taxa original permaneceu
-em 93,33\%. A diferença entre degree e greedy no LTN é de uma tentativa e não indica superioridade.
+ativa, mas o ganho com todas as pistas originais foi de 4,44 pontos percentuais. No LBM, a taxa original permaneceu em 93,33\%, o máximo possível, pois 6 das 90 execuções usam tabuleiros sem solução. Nas outras 84, o LBM resolveu todas e o LTN, 68. A diferença entre degree e greedy no LTN é de uma tentativa e não indica superioridade. O reparo também pode soltar pistas corretas: no
+tabuleiro 1, que tem solução única, o LTN travou com 18 violações, e o laço com greedy removeu as pistas (1,3) e (3,1)
+até chegar a zero. Esse e outros dois históricos completos estão no \texttt{ANALISE.md}.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\footnotesize
 \setlength{\tabcolsep}{4.5pt}
 \caption{Heurísticas de reparo: execuções por desfecho e média de reparos.}
@@ -186,11 +187,6 @@ Cada tabuleiro foi resolvido pelos dois métodos isolados com a mesma semente, o
 com 12 células diferentes: ele admite duas soluções, e cada método encontrou uma. A Tabela~\ref{tab:cel} mostra
 também as diferenças quando algum método falhou.
 
-\pq{2. Qual convergiu primeiro?} Em média, o LBM, nos três níveis, e a diferença em segundos cresce com a
-dificuldade (Tabela~\ref{tab:geral}). Na contagem de pares, porém, o LTN terminou primeiro em 61 (26 fáceis, 17
-médios e 18 difíceis) e o LBM em 23 (4, 10 e 9); nos outros seis nenhum resolveu. O LTN é rápido quando converge,
-mas as execuções que travam consomem todas as épocas e elevam sua média. Em teste à parte, com temperatura inicial 10, e não 50, o LBM foi de 7.106 para 1.174 passos (mediana) e venceu 73 pares.
-
 \begin{table}[H]
 \centering\footnotesize
 \caption{Tabuleiro $\times$ células diferentes nas sementes 0/1/2. $^L$: só o LTN falhou; $^X$: ambos falharam. Os
@@ -209,6 +205,14 @@ mas as execuções que travam consomem todas as épocas e elevam sua média. Em 
 \end{tabular}
 \end{table}
 
+\pq{2. Qual convergiu primeiro?} Em média, o LBM, nos três níveis, e a diferença em segundos cresce com a
+dificuldade (Tabela~\ref{tab:geral}). Na contagem de pares, porém, o LTN terminou primeiro em 61 (26 fáceis, 17
+médios e 18 difíceis) e o LBM em 23 (4, 10 e 9); nos outros seis nenhum resolveu. O LTN é rápido quando converge,
+mas as execuções que travam consomem todas as épocas e elevam sua média. Essa contagem depende da temperatura inicial do LBM. Em teste à
+parte, com cinco valores entre 50 e 5, baixá-la de 50 para 10 reduziu a mediana de 7.106 para 1.174 passos, e os pares
+em que o LBM terminou primeiro foram de 27 para 73, com uma execução resolvida a menos (83 de 84). Com 5, a busca
+esfria cedo demais e resolve só 67. A tabela completa está no \texttt{ANALISE.md}.
+
 \pq{3. As soluções são estáveis?} O LBM é mais estável. Entre as três sementes, o LTN alternou entre sucesso e falha
 em 7 dos 30 tabuleiros, e o LBM em nenhum. A variância média por tabuleiro foi, no LTN, de 177,76~s$^2$ no tempo e
 12,04 nas violações; no LBM, de 4,96~s$^2$ e 0,09. Cada método produziu mais de uma solução válida em apenas um
@@ -218,7 +222,7 @@ tabuleiro.
 o LBM falhou, o LTN também falhou, mas o LBM resolveu 16 pares em que o LTN falhou (Tabela~\ref{tab:conc}). As seis
 falhas conjuntas são os dois tabuleiros inconsistentes, nas três sementes.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\footnotesize
 \begin{minipage}[t]{.47\textwidth}\centering
 \caption{Matriz de concordância (90 pares).}\label{tab:conc}
@@ -232,7 +236,7 @@ LTN falha & 16 & 6\\
 \end{tabular}
 \end{minipage}\hfill
 \begin{minipage}[t]{.47\textwidth}\centering
-\caption{Violações totais nas falhas.}\label{tab:regras}
+\caption{Violações nas falhas.}\label{tab:regras}
 \begin{tabular}{lrrrrr}
 \toprule
  & Falhas & R1 & R2 & R3 & R4\\
@@ -262,11 +266,11 @@ inconsistente. \textbf{Híbrido:} propaga, chama o solver se sobrar célula vazi
 que não há solução. Só 9 das 90 execuções chamaram o solver; a propagação decidiu as demais.
 
 Em outros oito tabuleiros sem solução (24 execuções), a heurística não alterou os acertos: 16 com LTN e 24 com LBM em
-degree, random e greedy. Com o LBM, o híbrido também resolveu 24, em 0,97~s contra 15,38~s do degree.
+degree, random e greedy. O híbrido também resolveu 24, com o LBM (0,97~s, contra 15,38~s do degree) ou com o LTN com reinícios.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\footnotesize
-\caption{Estratégias extras: acertos em 84 execuções com solução (pistas originais) e em 6 sem solução (só as regras). \emph{Indevidas}: pistas soltas em tabuleiros com solução.}
+\caption{Estratégias extras: acertos nas 84 execuções com solução e nas 6 sem. \emph{Indevidas}: pistas soltas em tabuleiros com solução.}
 \label{tab:extras}
 \begin{tabular}{lrrr}
 \toprule
@@ -282,14 +286,14 @@ Híbrido, com LTN ou com LBM & 84 & 6 & 0\\
 \end{tabular}
 \end{table}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}
-\begin{axis}[xbar,width=.58\textwidth,height=4.6cm,bar width=7pt,xmin=0,xmax=95,xtick={0,21,42,63,84},
+\begin{axis}[xbar,width=.58\textwidth,height=4.0cm,bar width=7pt,xmin=0,xmax=95,xtick={0,21,42,63,84},
  symbolic y coords={Híbrido,Propagação,LTN com média-p e reinícios,LTN com reinícios,LTN com média-p,LBM original,LTN original},
  ytick={Híbrido,Propagação,LTN com média-p e reinícios,LTN com reinícios,LTN com média-p,LBM original,LTN original},enlarge y limits=.09,bar shift=0pt,legend style={at={(1.03,.5)},anchor=west,draw=none,font=\scriptsize},legend cell align=left,
  legend image code/.code={\draw[#1,draw=none] (0cm,-0.08cm) rectangle (0.25cm,0.1cm);},nodes near coords,every node near coord/.append style={font=\scriptsize},
- tick label style={font=\scriptsize},axis lines*=left,xmajorgrids,grid style={gray!25},xlabel={Execuções resolvidas (de 84)},
+ tick label style={font=\scriptsize},axis lines*=left,xmajorgrids,grid style={gray!25},
  xlabel style={font=\scriptsize}]
 \addplot[fill=gray!60,draw=none] coordinates {(84,LBM original)(68,LTN original)};
 \addplot[fill=teal!70!black,draw=none] coordinates {(84,Híbrido)(81,Propagação)
@@ -297,29 +301,20 @@ Híbrido, com LTN ou com LBM & 84 & 6 & 0\\
 \legend{Antes,Com estratégia extra}
 \end{axis}
 \end{tikzpicture}
-\caption{Execuções com solução resolvidas com todas as pistas originais, por estratégia.}
+\caption{Execuções resolvidas com todas as pistas originais (de 84).}
 \label{fig:graf}
 \end{figure}
 
-\section{Históricos de resolução}
-
-Três casos, com tabuleiros e traços completos no \texttt{ANALISE.md} (coordenadas a partir de 1).
-\textbf{(1) LBM + degree, tabuleiro 2, sem solução:} as três tentativas pararam em energia 60, 80 e 60; removida a pista
-(2,1), a energia foi de 420 a 0 em 7.624 passos. \textbf{(2) LTN + greedy, tabuleiro 1, com solução única:} 18 violações,
-removida (1,3); 12 violações, removida (3,1); zero em 96 épocas. O LTN travou, e o laço relaxou pistas corretas.
-\textbf{(3) LTN + random, tabuleiro 28:} 6 violações após 2.000 épocas, removida (2,1), e zero em 136 épocas.
-
 \section{Extensão para o Sudoku 9$\times$9}
 
-Com $N=9$ são 729 variáveis e 11.988 cláusulas estruturais. No benchmark original, com nove tabuleiros, uma semente e
-limite de 60~s, 54 das 72 execuções foram interrompidas e 16 resolveram. Um segundo experimento repetiu os métodos com
-três sementes e sem limite (Tabela~\ref{tab:nove}). O \textbf{LBM por célula} mantém a energia e a regra de Metropolis, mas
-propõe trocar o número da célula inteira, sem passar por estados com a célula vazia ou com dois números; a temperatura
-final e o orçamento também foram ajustados. A média-p com reinícios, melhor configuração do LTN no 4$\times$4, não
-resolveu nenhum. Em nove
-versões sem solução, o híbrido soltou sempre uma pista, o mínimo segundo o RC2. A propagação sozinha resolveu os nove
-tabuleiros, e por isso foram testados outros dez, com menos pistas. Com 26, a lógica sozinha resolve 9 de 15 execuções e o
-LBM por célula, 7; juntos, no híbrido, resolvem as 15. A amostra é pequena: cinco tabuleiros.
+Com $N=9$ são 729 variáveis e 11.988 cláusulas estruturais. No benchmark original, com nove tabuleiros e limite de 60~s, 54 das 72 execuções foram interrompidas e 16 resolveram. Um segundo experimento usou três sementes, sem limite (Tabela~\ref{tab:nove}). O \textbf{LBM por célula} mantém a energia e a regra de Metropolis, mas
+propõe trocar o número da célula inteira, sem passar por estados com a célula vazia ou com dois números. Também mudaram
+as temperaturas (de 10 a 2,5, ajustadas nos mesmos tabuleiros) e o orçamento (até dez tentativas de 2 milhões de
+passos, e não três de 100 mil). Em teste separado, o LBM original resolveu 5 das 27 execuções; só com a troca por célula, 8; com ela e mais passos, 26; com tudo, 25. A média-p com reinícios,
+melhor configuração do LTN no 4$\times$4, não resolveu nenhum. Em nove versões sem solução, o híbrido soltou só uma pista, o mínimo.
+
+A propagação sozinha resolveu os nove tabuleiros, e por isso foram testados outros dez, gerados à parte: cinco com 36
+pistas e cinco com 26. Com 26, a propagação resolveu 12 de 15 execuções, o LBM por célula, 9, e o híbrido, todas. Com 36, o LTN resolveu 12 de 15, mas só 2 de 9 nos médios do benchmark, com o mesmo número de pistas: o resultado depende do tabuleiro, e a amostra é pequena.
 
 \begin{table}[H]
 \centering\footnotesize
@@ -329,11 +324,11 @@ LBM por célula, 7; juntos, no híbrido, resolvem as 15. A amostra é pequena: c
 \toprule
 Método & Fácil & Médio & Difícil & Tempo (s) & 36 pistas & 26 pistas\\
 \midrule
-LTN original & 6 & 2 & 0 & 36,3 & 2 & 0\\
+LTN original & 6 & 2 & 0 & 36,3 & 12 & 0\\
 LTN com média-p e reinícios & 0 & 0 & 0 & 46,0 & 0 & 0\\
-LBM original & 5 & 0 & 0 & 25,0 & 0 & 0\\
-LBM por célula & 9 & 9 & 7 & 2,7 & 15 & 7\\
-Propagação & 9 & 9 & 9 & 0,04 & 15 & 9\\
+LBM original & 5 & 0 & 0 & 25,0 & 1 & 0\\
+LBM por célula & 9 & 9 & 7 & 2,7 & 15 & 9\\
+Propagação & 9 & 9 & 9 & 0,04 & 15 & 12\\
 Híbrido & 9 & 9 & 9 & 0,1 & 15 & 15\\
 \bottomrule
 \end{tabular}
@@ -343,8 +338,7 @@ Híbrido & 9 & 9 & 9 & 0,1 & 15 & 15\\
 
 No 4$\times$4, o LBM teve maior taxa de resolução, menor tempo médio e menor variação entre sementes; o LTN foi mais
 rápido na maioria dos pares em que convergiu. Parte da desvantagem do LTN vinha da tentativa única: com reinícios, ele se aproxima do LBM. O reparo ampliou a satisfação da KB ativa, o que não equivale a resolver a entrada
-original. No 9$\times$9 com poucas pistas, combinar dedução e amostragem resolveu o que nenhuma das duas resolveu
-sozinha. O LTN não escalou para o 9$\times$9: resolveu 8 de 27 execuções.
+original. No 9$\times$9 com 26 pistas, o híbrido resolveu as 15 execuções; a propagação sozinha, 12, e o LBM por célula, 9. O LTN resolveu parte dos tabuleiros com 36 pistas ou mais e nenhum com 30 ou menos.
 
 \textbf{Uso de IA.} ChatGPT/Codex (OpenAI) e Claude (Anthropic) apoiaram a consolidação das métricas, a redação e a
 revisão.

@@ -44,7 +44,7 @@ Orig. é a taxa que satisfaz a KB original. Total inclui a KB relaxada. Viol. é
 |LBM + MaxSAT|random|84|6|0|0|0,10|
 |LBM + MaxSAT|greedy|84|6|0|0|0,07|
 
-No LTN, degree obteve 86 sucessos em 90, greedy obteve 85 e random obteve 82. A diferença entre degree e greedy equivale a uma tentativa nesta amostra e não estabelece superioridade geral. As três heurísticas do LBM chegaram a 90 sucessos com a KB ativa e a 84 com a KB original. No LBM, a escolha da heurística pode mudar quais pistas são removidas e quantas chamadas são necessárias, mesmo quando a taxa final é igual. A comparação detalhada por dificuldade está em [results.summary_heuristics.csv](../resultados/4x4/results.summary_heuristics.csv).
+No LTN, degree obteve 86 sucessos em 90, greedy obteve 85 e random obteve 82. A diferença entre degree e greedy equivale a uma tentativa nesta amostra e não estabelece superioridade geral. As três heurísticas do LBM chegaram a 90 sucessos com a KB ativa e a 84 com a KB original. Esse é o máximo possível com todas as pistas, pois 6 das 90 execuções de cada configuração usam tabuleiros sem solução. Nas 84 com solução, o LBM isolado resolveu todas (100%) e o LTN isolado, 68 (80,95%). No LBM, a escolha da heurística pode mudar quais pistas são removidas e quantas chamadas são necessárias, mesmo quando a taxa final é igual. A comparação detalhada por dificuldade está em [results.summary_heuristics.csv](../resultados/4x4/results.summary_heuristics.csv).
 
 ## 3. Comparação par a par e discussão
 
@@ -81,6 +81,24 @@ Dos 68 pares em que ambos os solvers isolados resolveram, 67 produziram soluçõ
 **Em tempo médio, o LBM, nos três níveis, e a diferença cresce do easy para o medium e o hard. Na contagem de pares, o LTN terminou primeiro na maioria.**
 
 A média do LBM isolado foi menor nos três níveis, com 1,15 s, 2,69 s e 6,81 s, ante 2,50 s, 12,87 s e 19,56 s do LTN. A contagem da primeira convergência dá outra perspectiva. O LTN terminou primeiro em 26 pares easy, 17 medium e 18 hard. O LBM terminou primeiro em 4, 10 e 9 pares, respectivamente, considerando também os casos em que só ele resolveu. As duas leituras são compatíveis com uma distribuição assimétrica. O LTN foi rápido em muitos casos que resolveu, mas as tentativas longas elevaram sua média. No protocolo, diferenças curtas de tempo podem depender da carga da máquina, portanto o resultado temporal deve ser interpretado junto da concordância de resolução.
+
+**Efeito da temperatura inicial do LBM.** A contagem de pares depende de um parâmetro do LBM. Em um teste à parte, o LTN e o LBM com cinco temperaturas iniciais rodaram em sequência, nos mesmos 30 tabuleiros e três seeds. Só a temperatura inicial mudou; a final (0,5), o limite de passos e as três tentativas continuaram iguais. A temperatura 50 é a do benchmark.
+
+|Temperatura inicial|Resolvidas (de 84 com solução)|Passos, mediana|Tempo, mediana (s)|LBM primeiro|LTN primeiro|Nenhum|
+|---|---|---|---|---|---|---|
+|50|84|7.106|0,73|27|57|6|
+|30|84|5.254|0,53|48|36|6|
+|20|83|3.621|0,36|75|8|7|
+|10|83|1.174|0,12|73|10|7|
+|5|67|646|0,07|55|23|12|
+
+As medianas usam só as execuções resolvidas. "LBM primeiro" e "LTN primeiro" contam os 90 pares, inclusive aqueles em que só um dos dois resolveu. O LTN resolveu 68, com mediana de 0,58 s.
+
+![Execuções resolvidas e mediana de passos do LBM por temperatura inicial](../resultados/temperatura/temperatura.png)
+
+Há um equilíbrio entre velocidade e acerto. Com 50, o LBM resolve tudo, mas gasta muitos passos aceitando quase qualquer mudança. Entre 30 e 10, ele fica mais rápido e perde no máximo uma execução. Com 5, esfria cedo demais: é o mais rápido quando acerta, mas fica preso com mais frequência e cai para 67. A vantagem do LTN na contagem de pares, portanto, vem em parte da temperatura escolhida para o LBM.
+
+Os pares com temperatura 50 não repetem exatamente a contagem do benchmark (27 e 57, contra 23 e 61) porque dependem do tempo medido, e o teste rodou em outra máquina. Os passos e os acertos foram os mesmos. Como o teste usou os tabuleiros do benchmark, ele mostra a tendência, e não a melhor temperatura para qualquer Sudoku. Código em [temperatura.py](../sudoku/temperatura.py) e dados em [results_temperatura.summary.csv](../resultados/temperatura/results_temperatura.summary.csv).
 
 #### Pergunta 3. Estabilidade
 
@@ -270,26 +288,41 @@ Experimento posterior, nos mesmos nove tabuleiros, com as seeds 0, 1 e 2, outra 
 |Propagação unitária|9|9|9|0,04 / 0,04 / 0,04|
 |Híbrido|9|9|9|0,10 / 0,08 / 0,07|
 
-**LBM por célula.** A energia e a regra de Metropolis são as mesmas. O que muda é a proposta: em vez de inverter um ou dois bits, troca-se o número de uma célula inteira. No LBM original, muitas trocas de número passam por um estado com a célula vazia ou com dois números, que custa energia. Com a troca direta, R1 vale sempre. Também mudaram a temperatura final (2,5 no lugar de 0,5) e o orçamento (até dez tentativas de dois milhões de passos), de modo que o ganho vem do conjunto. A temperatura foi ajustada nos mesmos tabuleiros, sobretudo com outras seeds.
+**LBM por célula.** A energia e a regra de Metropolis são as mesmas. O que muda é a proposta: em vez de inverter um ou dois bits, troca-se o número de uma célula inteira. No LBM original, muitas trocas de número passam por um estado com a célula vazia ou com dois números, que custa energia. Com a troca direta, R1 vale sempre. Também mudaram as temperaturas (de 10 a 2,5, no lugar de 50 a 0,5) e o orçamento (até dez tentativas de dois milhões de passos, no lugar de três de 100 mil). As temperaturas foram ajustadas nos mesmos tabuleiros, sobretudo com outras seeds.
 
-**O que não funcionou.** A média-p com reinícios, a melhor configuração do LTN no 4×4, não resolveu nenhum tabuleiro 9×9. O resultado do 4×4 não se transfere, e o LTN continua sendo o método que pior escala.
+**De onde vem o ganho.** Para separar os efeitos, partimos do LBM original e mudamos um fator de cada vez, com três seeds. A tabela conta as execuções resolvidas, nos nove tabuleiros do benchmark e nos dez com menos pistas descritos adiante.
+
+|Proposta|Temperaturas|Passos|Benchmark (27)|36 pistas (15)|26 pistas (15)|
+|---|---|---|---|---|---|
+|Bits (LBM original)|50 a 0,5|3 × 100 mil|5|1|0|
+|Bits|10 a 2,5|3 × 100 mil|8|1|0|
+|Célula|50 a 0,5|3 × 100 mil|8|3|0|
+|Célula|10 a 2,5|3 × 100 mil|15|6|0|
+|Célula|50 a 0,5|10 × 2 milhões|26|15|6|
+|Célula (LBM por célula)|10 a 2,5|10 × 2 milhões|25|15|9|
+
+Nenhuma mudança isolada explica o ganho. A troca por célula com mais passos é a combinação que mais pesa. Com 100 mil passos, as novas temperaturas ajudam; com dois milhões, a diferença é pequena. A troca por célula também é mais barata: com o mesmo limite de passos, cada execução levou cerca de 0,3 s, contra 23 a 31 s da proposta por bits, em parte porque a variação de energia sai de contadores, e não das cláusulas. Não testamos a proposta por bits com dois milhões de passos, pelo custo. Código em [ablacao.py](../sudoku_9x9/ablacao.py) e dados em [results_9x9_ablacao.csv](../resultados/estrategias/results_9x9_ablacao.csv).
+
+**O que não funcionou.** A média-p com reinícios, a melhor configuração do LTN no 4×4, não resolveu nenhum tabuleiro 9×9. O resultado do 4×4 não se transfere.
 
 **Propagação.** Resolveu sozinha os nove tabuleiros. Mesmo os difíceis, com 30 pistas, saem por dedução direta, sem busca. Neles, portanto, não dá para saber se o híbrido precisa do solver. O conjunto com menos pistas, a seguir, responde a isso.
 
 **Tabuleiros sem solução.** Trocamos uma pista de cada tabuleiro por outra que o torna insolúvel sem repetir número à vista. O RC2 confirma que basta soltar uma pista em cada um. Nas 27 execuções, o híbrido soltou sempre 1 pista, em 0,24 s em média. O LBM por célula com degree também terminou todas, mas soltou 1,56 pista em média e levou 26,7 s.
 
-**Tabuleiros com menos pistas.** Para exigir busca, usamos outros dez tabuleiros de solução única, cinco com 36 pistas e cinco com 26, obtidos retirando pistas de grades completas enquanto a solução continuasse única. São 15 execuções por coluna.
+**Tabuleiros com menos pistas.** Para exigir busca, usamos outros dez tabuleiros de solução única, cinco com 36 pistas e cinco com 26, obtidos retirando pistas de grades completas enquanto a solução continuasse única. As grades foram sorteadas à parte e nenhuma coincide com as do benchmark ([tabuleiros.py](../sudoku_9x9/tabuleiros.py)). São 15 execuções por coluna.
 
 |Método|36 pistas|26 pistas|Tempo médio (s): 36 / 26 pistas|
 |---|---|---|---|
-|LTN original|2|0|40,9 / 42,2|
-|LTN com média-p e reinícios|0|0|44,0 / 43,7|
-|LBM original|0|0|25,6 / 24,9|
-|LBM por célula|15|7|0,44 / 13,4|
-|Propagação unitária|15|9|0,02 / 0,04|
-|Híbrido|15|15|0,09 / 0,49|
+|LTN original|12|0|23,2 / 43,5|
+|LTN com média-p e reinícios|0|0|45,7 / 45,4|
+|LBM original|1|0|26,2 / 27,0|
+|LBM por célula|15|9|0,30 / 9,1|
+|Propagação unitária|15|12|0,02 / 0,03|
+|Híbrido|15|15|0,10 / 0,42|
 
-Com 26 pistas, nenhuma das partes resolve tudo: a propagação para em dois dos cinco tabuleiros, e o LBM por célula falha em oito das 15 execuções. Juntas, resolvem as 15. A propagação fixa as células dedutíveis, e o LBM procura só nas que sobram. O conjunto traz ainda cinco tabuleiros sem solução, com 30 pistas: o híbrido soltou sempre 1 pista (0,21 s), e o LBM por célula com degree soltou 1,47 em média (26,2 s). Tabuleiros em [benchmark_9x9_busca.csv](../data/benchmark_9x9_busca.csv).
+Com 26 pistas, nenhuma das partes resolve tudo: a propagação para em um dos cinco tabuleiros, e o LBM por célula falha em seis das 15 execuções. Juntas, resolvem as 15. A propagação fixa as células dedutíveis, e o LBM procura só nas que sobram. O conjunto traz ainda cinco tabuleiros sem solução, com 30 pistas: o híbrido soltou sempre 1 pista (0,32 s), e o LBM por célula com degree soltou 1,47 em média (27,7 s). Tabuleiros em [benchmark_9x9_busca.csv](../data/benchmark_9x9_busca.csv).
+
+O LTN original resolveu 12 de 15 com 36 pistas, mas só 2 de 9 nos tabuleiros médios do benchmark, que têm o mesmo número de pistas. O resultado depende muito do tabuleiro, e cinco por grupo é uma amostra pequena. Com 30 pistas ou menos, ele não resolveu nenhum.
 
 Código em [sudoku_9x9/estrategias.py](../sudoku_9x9/estrategias.py) e dados em [results_9x9_estrategias.csv](../resultados/estrategias/results_9x9_estrategias.csv).
 
@@ -297,6 +330,9 @@ Código em [sudoku_9x9/estrategias.py](../sudoku_9x9/estrategias.py) e dados em 
 
 - Mota, E. Trabalho 3 de Fundamentos de IA. [Enunciado](../ENUNCIADO.pdf) e [notas de teoria](teoria.md), ICOMP/UFAM, 2026.
 - Badreddine, S., d’Avila Garcez, A., Serafini, L. e Spranger, M. Logic Tensor Networks. Artificial Intelligence, 303, 103649, 2022.
+- Tran, S., Mota, E. e d’Avila Garcez, A. Reasoning in Neurosymbolic AI. arXiv:2505.20313, 2025.
+- Cai, S. e Lei, Z. Old techniques in new ways: Clause weighting, unit propagation and hybridization for maximum satisfiability. Artificial Intelligence, 287, 103354, 2020.
+- Ignatiev, A., Morgado, A. e Marques-Silva, J. RC2: an efficient MaxSAT solver. Journal on Satisfiability, Boolean Modeling and Computation, 11(1), 53–64, 2019.
 - Kirkpatrick, S., Gelatt, C. D. e Vecchi, M. P. Optimization by Simulated Annealing. Science, 220(4598), 671–680, 1983.
 - OpenAI. ChatGPT/Codex. Apoio na consolidação das métricas, redação e revisão.
 - Anthropic. Claude. Apoio na revisão do texto e do relatório.

@@ -5,6 +5,7 @@ processo, para cada tabuleiro e semente. Só a temperatura inicial muda: a
 final (0,5), o limite de passos e as três tentativas são os do solver.
 
 Uso:  python -m sudoku.temperatura
+      python -m sudoku.temperatura --grafico     (só o gráfico; requer matplotlib)
 Saída, em resultados/temperatura/: results_temperatura.csv (uma linha por
 execução) e results_temperatura.summary.csv (uma linha por método)
 """
@@ -73,15 +74,50 @@ def resumir(df):
     return pd.DataFrame(linhas)
 
 
+def grafico(resumo, destino, com_solucao=84):
+    """Dois painéis: execuções resolvidas e mediana de passos por temperatura."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    lbm = resumo[resumo.metodo == "lbm"].sort_values("tau0", ascending=False)
+    x = range(len(lbm))
+    fig, eixos = plt.subplots(1, 2, figsize=(8.4, 3.2), dpi=160)
+    paineis = [(lbm.resolvidos, f"Execuções resolvidas (de {com_solucao})", com_solucao * 1.14),
+               (lbm.passos_mediana, "Passos até resolver (mediana)", lbm.passos_mediana.max() * 1.14)]
+    for ax, (y, titulo, topo) in zip(eixos, paineis):
+        ax.plot(x, y, color="#2a78d6", lw=2, marker="o", ms=8, clip_on=False)
+        for i, v in zip(x, y):
+            ax.annotate(f"{int(v):,}".replace(",", "."), (i, v), xytext=(4, 9),
+                        textcoords="offset points", ha="left", fontsize=9, color="#333333")
+        ax.set_title(titulo, loc="left", fontsize=10, color="#222222", pad=10)
+        ax.set_xticks(list(x), [f"{t:g}" for t in lbm.tau0])
+        ax.set_xlabel("Temperatura inicial", fontsize=9, color="#555555")
+        ax.set_ylim(0, topo)
+        ax.yaxis.set_major_formatter(lambda v, _: f"{int(v):,}".replace(",", "."))
+        ax.tick_params(colors="#555555", labelsize=9, length=0)
+        ax.grid(axis="y", color="#e6e6e6", lw=0.8)
+        ax.set_axisbelow(True)
+        for lado in ("top", "right", "left"):
+            ax.spines[lado].set_visible(False)
+        ax.spines["bottom"].set_color("#bbbbbb")
+    fig.tight_layout(w_pad=3)
+    fig.savefig(destino, facecolor="white")
+
+
 def main(argv=None):
     import pandas as pd
-    import torch
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--benchmark", default="data/benchmark_4x4.csv")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--tau0", type=float, nargs="+", default=[50, 30, 20, 10, 5])
     ap.add_argument("--out", default="resultados/temperatura/results_temperatura")
+    ap.add_argument("--grafico", action="store_true",
+                    help="só refaz o gráfico a partir do resumo já gravado")
     a = ap.parse_args(argv)
+    if a.grafico:
+        return grafico(pd.read_csv(a.out + ".summary.csv"),
+                       os.path.join(os.path.dirname(a.out), "temperatura.png"))
+    import torch
     torch.set_num_threads(1)
     itens, metodos, linhas = read_csv(a.benchmark), [None, *a.tau0], []
     for tau0 in metodos:            # aquecimento, fora da medição

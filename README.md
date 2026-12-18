@@ -43,7 +43,7 @@ mesma base de conhecimento (as regras do Sudoku):
 ## Instalação
 
 Requer Python 3.10+ (experimentos rodados com Python 3.14, torch 2.16 CPU,
-LTNtorch). O pacote do LTN é `LTNtorch` (importado como `ltn`).
+LTNtorch; estratégias extras e teste de temperatura com Python 3.12). O pacote do LTN é `LTNtorch` (importado como `ltn`).
 
 ```bash
 python3 -m venv .venv
@@ -92,10 +92,13 @@ trabalho3-sudoku/
 │   ├── maxsat_repair.py             ← laço de reparo, heurísticas degree/random/greedy
 │   ├── experiments.py               ← benchmark, métricas, tabelas
 │   ├── estrategias.py               ← reinícios, propagação, RC2 e híbrido
+│   ├── temperatura.py               ← efeito da temperatura inicial do LBM
 │   └── boards.py                    ← gerador/contador de instâncias (só p/ benchmark)
 ├── sudoku_9x9/                      ← bônus 9x9 (mesmos algoritmos, N=9)
 │   ├── kb.py, ltn_solver.py, lbm_solver.py, maxsat_repair.py
 │   ├── estrategias.py               ← LBM por célula, propagação e híbrido
+│   ├── ablacao.py                   ← de onde vem o ganho do LBM por célula
+│   ├── tabuleiros.py                ← gera o conjunto benchmark_9x9_busca.csv
 │   └── experiments.py               ← atalho para o benchmark 9x9
 ├── data/
 │   ├── sample_boards.csv            ← 6 tabuleiros fornecidos
@@ -109,7 +112,8 @@ trabalho3-sudoku/
 └── resultados/                      ← saídas dos experimentos (ver abaixo)
     ├── 4x4/                         ← benchmark principal
     ├── 9x9/                         ← bônus 9x9
-    └── estrategias/                 ← estratégias extras, 4x4 e 9x9
+    ├── estrategias/                 ← estratégias extras, 4x4 e 9x9
+    └── temperatura/                 ← LBM com temperaturas iniciais de 5 a 50
 ```
 
 ---
@@ -212,6 +216,14 @@ python -m sudoku_9x9.experiments --workers 4 --timeout 60
 # 9x9 com LBM por célula, propagação e híbrido (3 seeds, ~25 min com 12 processos)
 python -m sudoku_9x9.estrategias --workers 4
 
+# 9x9: proposta, temperatura e passos do LBM, um fator de cada vez
+python -m sudoku_9x9.ablacao --workers 4
+# (re)gerar os 15 tabuleiros 9x9 independentes do benchmark
+python -m sudoku_9x9.tabuleiros
+
+# LBM com cinco temperaturas iniciais, comparado ao LTN
+python -m sudoku.temperatura
+
 # estratégias extras: reinícios, propagação unitária, RC2 e híbrido
 python -m sudoku.estrategias --workers 4
 # só o reparo nos 8 tabuleiros sem solução
@@ -248,6 +260,7 @@ estratégias extras em `resultados/estrategias/`:
 | `results_estrategias.csv` / `.json` | estratégias extras nos 30 tabuleiros; violações antes da extração e geração a partir do vazio |
 | `results_estrategias_reparo.csv` | heurísticas e híbrido nos 8 tabuleiros sem solução |
 | `results_9x9_estrategias.csv` | estratégias do 9x9 nos três conjuntos de tabuleiros |
+| `results_9x9_ablacao.csv` | LBM 9x9 com cada combinação de proposta, temperatura e passos |
 | `temperatura/results_temperatura.csv` / `.summary.csv` | LTN × LBM com temperaturas iniciais de 5 a 50 (`python -m sudoku.temperatura`) |
 
 `iterations` soma unidades diferentes: épocas do Adam no LTN e passos de
@@ -276,7 +289,11 @@ O bônus 9×9 registrou 16 soluções com as pistas originais em 72 execuções.
 Duas execuções terminaram com violações e 54 atingiram o limite de 60 segundos.
 Em experimento posterior, com 3 seeds (27 execuções por método), o LTN original
 resolveu 8, o LBM original 5, o LBM por célula 25 e o híbrido 27. Em cinco
-tabuleiros com apenas 26 pistas (15 execuções), a propagação sozinha resolveu 9,
-o LBM por célula 7 e o híbrido 15.
+tabuleiros com apenas 26 pistas (15 execuções), a propagação sozinha resolveu 12,
+o LBM por célula 9 e o híbrido 15.
+
+Em teste à parte no 4×4, baixar a temperatura inicial do LBM de 50 para 10 reduziu
+a mediana de 7.106 para 1.174 passos, com 83 das 84 execuções resolvidas; com 5,
+foram 67.
 Os detalhes estão no [resumo 4×4](resultados/4x4/results.summary.csv), no
 [resumo 9×9](resultados/9x9/results_9x9.summary.csv) e no [relatório PDF](relatorio.pdf).
