@@ -256,7 +256,7 @@ probabilística, provavelmente porque o treino para assim que o argmax é válid
 \textbf{Propagação unitária:} a regra do DPLL resolveu sozinha os 27 tabuleiros de solução única, o que indica que eles
 não exigem busca. \textbf{MaxSAT exato:} o RC2 \cite{ignatiev2018} confirma que basta soltar uma pista em cada tabuleiro
 inconsistente. \textbf{Híbrido:} propaga, chama o solver se sobrar célula vazia e só relaxa pistas quando o RC2 mostra
-que não há solução.
+que não há solução. Só 9 das 90 execuções chamaram o solver; a propagação decidiu as demais.
 
 Em outros oito tabuleiros sem solução (24 execuções), a heurística não alterou os acertos: 16 com LTN e 24 com LBM em
 degree, random e greedy. Com o LBM, o híbrido também resolveu 24, em 0,97~s contra 15,38~s do degree.
@@ -313,7 +313,7 @@ final e o orçamento também foram ajustados. A média-p com reinícios, melhor 
 resolveu nenhum. Em nove
 versões sem solução, o híbrido soltou sempre uma pista, o mínimo segundo o RC2. A propagação sozinha resolveu os nove
 tabuleiros, e por isso foram testados outros dez, com menos pistas. Com 26, a lógica sozinha resolve 9 de 15 execuções e o
-LBM por célula, 7; juntos, no híbrido, resolvem as 15.
+LBM por célula, 7; juntos, no híbrido, resolvem as 15. A amostra é pequena: cinco tabuleiros.
 
 \begin{table}[ht]
 \centering\footnotesize
