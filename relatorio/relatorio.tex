@@ -37,6 +37,9 @@
   Manaus -- AM -- Brasil
   \email{\{busnassum,cirus.tinga,ricardo.lima\}@icomp.ufam.edu.br}}
 
+\usepackage{float}
+\usepackage{etoolbox}
+\AtBeginDocument{\apptocmd{\thebibliography}{\setlength{\itemsep}{2pt}}{}{}}
 \begin{document}
 
 \maketitle
@@ -126,7 +129,7 @@ modo que os tempos são descritivos.
 execuções, 620 satisfizeram a KB original, 55 apenas a relaxada, 40 terminaram com violações e cinco atingiram o
 limite de tempo (Tabela~\ref{tab:geral}).
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\footnotesize
 \caption{Métricas por dificuldade e método. Var. é a variância amostral; Viol., as violações residuais na KB ativa;
 Iter., épocas (LTN) ou passos (LBM).}
@@ -183,7 +186,12 @@ Cada tabuleiro foi resolvido pelos dois métodos isolados com a mesma semente, o
 com 12 células diferentes: ele admite duas soluções, e cada método encontrou uma. A Tabela~\ref{tab:cel} mostra
 também as diferenças quando algum método falhou.
 
-\begin{table}[ht]
+\pq{2. Qual convergiu primeiro?} Em média, o LBM, nos três níveis, e a diferença em segundos cresce com a
+dificuldade (Tabela~\ref{tab:geral}). Na contagem de pares, porém, o LTN terminou primeiro em 61 (26 fáceis, 17
+médios e 18 difíceis) e o LBM em 23 (4, 10 e 9); nos outros seis nenhum resolveu. O LTN é rápido quando converge,
+mas as execuções que travam consomem todas as épocas e elevam sua média. Em teste à parte, com temperatura inicial 10, e não 50, o LBM foi de 7.106 para 1.174 passos (mediana) e venceu 73 pares.
+
+\begin{table}[H]
 \centering\footnotesize
 \caption{Tabuleiro $\times$ células diferentes nas sementes 0/1/2. $^L$: só o LTN falhou; $^X$: ambos falharam. Os
 18 tabuleiros omitidos têm 0/0/0.}
@@ -200,11 +208,6 @@ também as diferenças quando algum método falhou.
 \bottomrule
 \end{tabular}
 \end{table}
-
-\pq{2. Qual convergiu primeiro?} Em média, o LBM, nos três níveis, e a diferença em segundos cresce com a
-dificuldade (Tabela~\ref{tab:geral}). Na contagem de pares, porém, o LTN terminou primeiro em 61 (26 fáceis, 17
-médios e 18 difíceis) e o LBM em 23 (4, 10 e 9); nos outros seis nenhum resolveu. O LTN é rápido quando converge,
-mas as execuções que travam consomem todas as épocas e elevam sua média. Em teste à parte, com temperatura inicial 10, e não 50, o LBM foi de 7.106 para 1.174 passos (mediana) e venceu 73 pares.
 
 \pq{3. As soluções são estáveis?} O LBM é mais estável. Entre as três sementes, o LTN alternou entre sucesso e falha
 em 7 dos 30 tabuleiros, e o LBM em nenhum. A variância média por tabuleiro foi, no LTN, de 177,76~s$^2$ no tempo e
@@ -318,7 +321,7 @@ versões sem solução, o híbrido soltou sempre uma pista, o mínimo segundo o 
 tabuleiros, e por isso foram testados outros dez, com menos pistas. Com 26, a lógica sozinha resolve 9 de 15 execuções e o
 LBM por célula, 7; juntos, no híbrido, resolvem as 15. A amostra é pequena: cinco tabuleiros.
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\footnotesize
 \caption{Sudoku 9$\times$9: execuções resolvidas com as pistas originais, de 9 por nível no benchmark e de 15 nos tabuleiros de 36 e 26 pistas. Tempo médio no benchmark.}
 \label{tab:nove}
