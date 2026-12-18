@@ -28,3 +28,11 @@ def test_hibrido_relaxa_o_minimo():
     saida, relaxadas = hibrido(SEM[0])
     assert len(relaxadas) == len(relaxamento_minimo(SEM[0])) == 1
     assert count_violations(saida, build_kb(VAZIO)) == 0
+
+
+def test_hibrido_resolve_onde_a_propagacao_para():
+    item = read_csv("data/benchmark_9x9_busca.csv")[7]
+    parcial, conflito = propagar(item["board"])
+    assert not conflito and any(0 in linha for linha in parcial)
+    saida, relaxadas = hibrido(item["board"])
+    assert not relaxadas and count_violations(saida, build_kb(item["board"])) == 0

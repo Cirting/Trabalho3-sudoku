@@ -26,6 +26,13 @@ def test_rc2_relaxa_so_sem_solucao():
         assert count_solutions(board) > 0
 
 
+
+def test_conjunto_sem_solucao_relaxa_uma_pista():
+    for item in read_csv("data/benchmark_4x4_sem_solucao.csv"):
+        assert count_solutions(item["board"]) == 0
+        assert len(relaxamento_minimo(item["board"])) == 1
+
+
 def test_hibrido_preserva_pistas_quando_ha_solucao():
     for item in ITENS:
         board = item["board"]

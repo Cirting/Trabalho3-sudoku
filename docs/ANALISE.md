@@ -114,7 +114,7 @@ O LTN teve vantagem de tempo em numerosos pares com duas soluções válidas. O 
 
 #### Pergunta 5. Padrão de erro
 
-**Os dois erram em linhas, colunas e blocos (R2, R3 e R4), com leve predomínio da coluna, e nunca em R1 no tabuleiro final.** Antes da extração, o LBM também viola R1 (seção 4). No LBM, todas as falhas vêm dos dois tabuleiros sem solução.
+**Os dois erram em linhas, colunas e blocos (R2, R3 e R4), com leve predomínio da coluna, e nunca em R1 no tabuleiro final.** Antes da extração, os dois também violam R1, e no LTN ela é a regra mais violada (seção 4). No LBM, todas as falhas vêm dos dois tabuleiros sem solução.
 
 Nos métodos isolados, a coluna (R3) acumulou o maior número de violações. Para o LTN, as contagens totais em R2, R3 e R4 foram 64, 70 e 62. No LBM foram 12, 16 e 12. A extração discreta preenche cada casa com um valor e preserva as pistas fixas, o que explica a ausência de violações R1 e R5 nesses resultados isolados. Os erros remanescentes concentram-se na coordenação dos valores entre casas. Nos casos resolvidos após reparo, violações de R5 da KB original medem o custo de alterar pistas e devem ser distinguidas de falhas de linha, coluna ou bloco.
 
@@ -132,7 +132,7 @@ Em taxa de resolução e em estabilidade: resolveu todas as 84 execuções com s
 
 #### 8. Qual heurística teve melhor desempenho?
 
-Degree e greedy empataram na prática. No LTN, degree obteve 86 sucessos, greedy 85 e random 82. Nos dois tabuleiros sem solução, com o LBM, degree e greedy soltaram 1 pista, que é o mínimo segundo o RC2, e random soltou 1,5 em média. As duas primeiras usam as violações para escolher, e random ignora quanto cada pista participa do conflito.
+Degree e greedy empataram na prática. No LTN, degree obteve 86 sucessos, greedy 85 e random 82. Nos dois tabuleiros sem solução, com o LBM, degree e greedy soltaram 1 pista, que é o mínimo segundo o RC2, e random soltou 1,5 em média. Como dois tabuleiros são poucos, repetimos a comparação em outros oito sem solução (seção 4), e a diferença não se manteve: com o LBM, as três soltaram entre 1,00 e 1,04 pista. Nesses tabuleiros pequenos, portanto, os dados não apontam uma heurística melhor.
 
 #### 9. Qual método se beneficia mais do MaxSAT?
 
@@ -176,7 +176,33 @@ Este experimento é posterior ao benchmark principal e não altera seus resultad
 
 **Híbrido.** Propaga, chama o LTN (com reinícios) ou o LBM apenas se sobrar célula vazia e só relaxa pistas quando o RC2 indica que não há solução. Assim, resolve a limitação do reparo apontada na pergunta 11.
 
-**Erros do LBM antes da extração.** O argmax esconde as violações de R1. No estado binário das seis falhas do LBM, as violações foram R1 = 6, R2 = 6, R3 = 12 e R4 = 6. O LBM também deixa células sem valor ou com dois valores.
+**Reparo em mais tabuleiros sem solução.** O benchmark principal tem só dois tabuleiros sem solução, pouco para comparar heurísticas. Acrescentamos oito, cada um com quatro pistas e nenhuma repetição visível em linha, coluna ou bloco. Em todos, o RC2 confirma que basta soltar uma pista. São 24 execuções por linha (8 tabuleiros × 3 seeds).
+
+|Solver|Estratégia|Regras satisfeitas (de 24)|Com o mínimo de 1 pista|Pistas soltas, média|Tempo médio (s)|
+|---|---|---|---|---|---|
+|LTN|degree|16|15|1,04|49,95|
+|LTN|random|16|15|1,12|55,19|
+|LTN|greedy|16|15|1,04|51,18|
+|LTN|híbrido|22|22|1,00|4,21|
+|LTN com reinícios|degree|20|19|1,04|49,69|
+|LTN com reinícios|random|20|19|1,17|54,55|
+|LTN com reinícios|greedy|20|19|1,04|51,79|
+|LTN com reinícios|híbrido|24|24|1,00|2,71|
+|LBM|degree|24|23|1,04|15,38|
+|LBM|random|24|24|1,00|13,29|
+|LBM|greedy|24|23|1,04|14,37|
+|LBM|híbrido|24|24|1,00|0,97|
+
+O resultado depende mais do solver do que da heurística: trocar degree por greedy ou random não mudou nenhum total de acertos, e trocar o LTN pelo LBM mudou de 16 para 24. O laço gasta uma busca inteira para descobrir que o tabuleiro não tem solução, e o híbrido evita esse custo porque o RC2 responde antes. Tabuleiros em [benchmark_4x4_sem_solucao.csv](../data/benchmark_4x4_sem_solucao.csv) e execuções em [results_estrategias_reparo.csv](../results_estrategias_reparo.csv).
+
+**O que acontece antes da extração.** O argmax escolhe um número por célula e, com isso, esconde as violações de R1. Para ver o erro de cada método, contamos as cláusulas violadas no estado anterior à extração (no LTN, um literal conta como verdadeiro quando seu grau passa de 0,5):
+
+|Método|Falhas|R1|R2|R3|R4|Células sem valor|Células com mais de um valor|
+|---|---|---|---|---|---|---|---|
+|LTN|22|85|23|23|23|54|31|
+|LBM|6|6|6|12|6|–|–|
+
+No LTN, mais da metade das violações está em R1. O treino estaciona com células em que nenhum número passa de 0,5 e outras em que dois passam, e linhas, colunas e blocos quase se cumprem com essa atribuição incompleta. Quando o argmax obriga cada célula a ter um número, o erro reaparece como repetição em R2, R3 e R4, que é o que a pergunta 5 registra. No LBM, os seis casos são os tabuleiros sem solução: a energia para no menor conflito que a busca encontrou, e não há estado com energia zero.
 
 ## 5. Três históricos completos de reparo
 
@@ -248,9 +274,22 @@ Experimento posterior, nos mesmos nove tabuleiros, com as seeds 0, 1 e 2, outra 
 
 **O que não funcionou.** A média-p com reinícios, a melhor configuração do LTN no 4×4, não resolveu nenhum tabuleiro 9×9. O resultado do 4×4 não se transfere, e o LTN continua sendo o método que pior escala.
 
-**Propagação.** Resolveu sozinha os nove tabuleiros. Mesmo os difíceis, com 30 pistas, saem por dedução direta, sem busca. O benchmark mede, portanto, a dificuldade para a busca, e não para a lógica.
+**Propagação.** Resolveu sozinha os nove tabuleiros. Mesmo os difíceis, com 30 pistas, saem por dedução direta, sem busca. Neles, portanto, não dá para saber se o híbrido precisa do solver. O conjunto com menos pistas, a seguir, responde a isso.
 
 **Tabuleiros sem solução.** Trocamos uma pista de cada tabuleiro por outra que o torna insolúvel sem repetir número à vista. O RC2 confirma que basta soltar uma pista em cada um. Nas 27 execuções, o híbrido soltou sempre 1 pista, em 0,24 s em média. O LBM por célula com degree também terminou todas, mas soltou 1,56 pista em média e levou 26,7 s.
+
+**Tabuleiros com menos pistas.** Para exigir busca, usamos outros dez tabuleiros de solução única, cinco com 36 pistas e cinco com 26, obtidos retirando pistas de grades completas enquanto a solução continuasse única. São 15 execuções por coluna.
+
+|Método|36 pistas|26 pistas|Tempo médio (s): 36 / 26 pistas|
+|---|---|---|---|
+|LTN original|2|0|40,9 / 42,2|
+|LTN com média-p e reinícios|0|0|44,0 / 43,7|
+|LBM original|0|0|25,6 / 24,9|
+|LBM por célula|15|7|0,44 / 13,4|
+|Propagação unitária|15|9|0,02 / 0,04|
+|Híbrido|15|15|0,09 / 0,49|
+
+Com 26 pistas, nenhuma das partes resolve tudo: a propagação para em dois dos cinco tabuleiros, e o LBM por célula falha em oito das 15 execuções. Juntas, resolvem as 15. A propagação fixa as células dedutíveis, e o LBM procura só nas que sobram. O conjunto traz ainda cinco tabuleiros sem solução, com 30 pistas: o híbrido soltou sempre 1 pista (0,21 s), e o LBM por célula com degree soltou 1,47 em média (26,2 s). Tabuleiros em [benchmark_9x9_busca.csv](../data/benchmark_9x9_busca.csv).
 
 Código em [sudoku_9x9/estrategias.py](../sudoku_9x9/estrategias.py) e dados em [results_9x9_estrategias.csv](../results_9x9_estrategias.csv).
 

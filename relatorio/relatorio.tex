@@ -243,8 +243,8 @@ LBM & 6 & 0 & 12 & 16 & 12\\
 
 \pq{5. Qual o padrão de erro?} Os dois violam R2, R3 e R4 em proporções próximas, com leve predomínio da coluna
 (Tabela~\ref{tab:regras}). Não há erros em R1 porque a extração escolhe um valor por célula; no estado binário do
-LBM, antes dela, R1 também aparece, com 6 das 30 violações (R2, 6; R3, 12; R4, 6). No LTN, a otimização
-pode estabilizar num estado cuja leitura discreta é inválida; no LBM, todas as falhas vêm de tabuleiros sem solução,
+LBM, antes dela, R1 também aparece, com 6 das 30 violações. No LTN, ela concentra 85 das 154: o treino
+estaciona com células sem nenhum número acima de 0,5 (54) ou com mais de um (31), e o $\arg\max$ transforma isso em repetições. No LBM, todas as falhas vêm de tabuleiros sem solução,
 em que a energia não pode chegar a zero.
 
 \section{Estratégias extras de raciocínio}\label{sec:extras}
@@ -257,6 +257,9 @@ probabilística, provavelmente porque o treino para assim que o argmax é válid
 não exigem busca. \textbf{MaxSAT exato:} o RC2 \cite{ignatiev2018} confirma que basta soltar uma pista em cada tabuleiro
 inconsistente. \textbf{Híbrido:} propaga, chama o solver se sobrar célula vazia e só relaxa pistas quando o RC2 mostra
 que não há solução.
+
+Em outros oito tabuleiros sem solução (24 execuções), a heurística não alterou os acertos: 16 com LTN e 24 com LBM em
+degree, random e greedy. Com o LBM, o híbrido também resolveu 24, em 0,97~s contra 15,38~s do degree.
 
 \begin{table}[ht]
 \centering\footnotesize
@@ -307,22 +310,25 @@ limite de 60~s, 54 das 72 execuções foram interrompidas e 16 resolveram. Um se
 três sementes e sem limite (Tabela~\ref{tab:nove}). O \textbf{LBM por célula} mantém a energia e a regra de Metropolis, mas
 propõe trocar o número da célula inteira, sem passar por estados com a célula vazia ou com dois números; a temperatura
 final e o orçamento também foram ajustados. A média-p com reinícios, melhor configuração do LTN no 4$\times$4, não
-resolveu nenhum. A propagação sozinha resolveu os nove: eles são difíceis para a busca, não para a lógica. Em nove
-versões sem solução, o híbrido soltou sempre uma pista, o mínimo segundo o RC2.
+resolveu nenhum. Em nove
+versões sem solução, o híbrido soltou sempre uma pista, o mínimo segundo o RC2. A propagação sozinha resolveu os nove
+tabuleiros, e por isso foram testados outros dez, com menos pistas. Com 26, a lógica sozinha resolve 9 de 15 execuções e o
+LBM por célula, 7; juntos, no híbrido, resolvem as 15.
 
 \begin{table}[ht]
 \centering\footnotesize
-\caption{Sudoku 9$\times$9: execuções resolvidas com as pistas originais (de 9 por nível) e tempo médio.}
+\caption{Sudoku 9$\times$9: execuções resolvidas com as pistas originais, de 9 por nível no benchmark e de 15 nos tabuleiros de 36 e 26 pistas. Tempo médio no benchmark.}
 \label{tab:nove}
-\begin{tabular}{lrrrr}
+\begin{tabular}{lrrrrrr}
 \toprule
-Método & Fácil & Médio & Difícil & Tempo (s)\\
+Método & Fácil & Médio & Difícil & Tempo (s) & 36 pistas & 26 pistas\\
 \midrule
-LTN original & 6 & 2 & 0 & 36,3\\
-LTN com média-p e reinícios & 0 & 0 & 0 & 46,0\\
-LBM original & 5 & 0 & 0 & 25,0\\
-LBM por célula & 9 & 9 & 7 & 2,7\\
-Híbrido & 9 & 9 & 9 & 0,1\\
+LTN original & 6 & 2 & 0 & 36,3 & 2 & 0\\
+LTN com média-p e reinícios & 0 & 0 & 0 & 46,0 & 0 & 0\\
+LBM original & 5 & 0 & 0 & 25,0 & 0 & 0\\
+LBM por célula & 9 & 9 & 7 & 2,7 & 15 & 7\\
+Propagação & 9 & 9 & 9 & 0,04 & 15 & 9\\
+Híbrido & 9 & 9 & 9 & 0,1 & 15 & 15\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -331,8 +337,8 @@ Híbrido & 9 & 9 & 9 & 0,1\\
 
 No 4$\times$4, o LBM teve maior taxa de resolução, menor tempo médio e menor variação entre sementes; o LTN foi mais
 rápido na maioria dos pares em que convergiu. Parte da desvantagem do LTN vinha da tentativa única: com reinícios, ele se aproxima do LBM. O reparo ampliou a satisfação da KB ativa, o que não equivale a resolver a entrada
-original. Como trabalhos futuros, propõe-se testar
-tabuleiros 9$\times$9 que exijam busca e investigar por que o LTN não escala.
+original. No 9$\times$9 com poucas pistas, combinar dedução e amostragem resolveu o que nenhuma das duas resolveu
+sozinha. Como trabalho futuro, propõe-se investigar por que o LTN não escala.
 
 \textbf{Uso de IA.} ChatGPT/Codex (OpenAI) e Claude (Anthropic) apoiaram a consolidação das métricas, a redação e a
 revisão.

@@ -242,5 +242,271 @@
    "passos": 29048,
    "board": "[[1, 2, 4, 3], [3, 4, 2, 1], [4, 3, 1, 2], [2, 1, 3, 4]]"
   }
+ ],
+ "ltn_violacoes_brutas": [
+  {
+   "board_idx": 1,
+   "seed": 0,
+   "R1-R4": [
+    6,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 3,
+   "celulas_multiplas": 3
+  },
+  {
+   "board_idx": 2,
+   "seed": 0,
+   "R1-R4": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "celulas_vazias": 4,
+   "celulas_multiplas": 0
+  },
+  {
+   "board_idx": 2,
+   "seed": 1,
+   "R1-R4": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "celulas_vazias": 3,
+   "celulas_multiplas": 0
+  },
+  {
+   "board_idx": 2,
+   "seed": 2,
+   "R1-R4": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "celulas_vazias": 4,
+   "celulas_multiplas": 0
+  },
+  {
+   "board_idx": 4,
+   "seed": 0,
+   "R1-R4": [
+    6,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 3,
+   "celulas_multiplas": 3
+  },
+  {
+   "board_idx": 4,
+   "seed": 1,
+   "R1-R4": [
+    6,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 3,
+   "celulas_multiplas": 3
+  },
+  {
+   "board_idx": 4,
+   "seed": 2,
+   "R1-R4": [
+    6,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 3,
+   "celulas_multiplas": 3
+  },
+  {
+   "board_idx": 7,
+   "seed": 1,
+   "R1-R4": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 2
+  },
+  {
+   "board_idx": 14,
+   "seed": 0,
+   "R1-R4": [
+    3,
+    1,
+    1,
+    1
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 1
+  },
+  {
+   "board_idx": 14,
+   "seed": 1,
+   "R1-R4": [
+    3,
+    1,
+    1,
+    1
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 1
+  },
+  {
+   "board_idx": 15,
+   "seed": 1,
+   "R1-R4": [
+    6,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 3,
+   "celulas_multiplas": 3
+  },
+  {
+   "board_idx": 16,
+   "seed": 1,
+   "R1-R4": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 2
+  },
+  {
+   "board_idx": 21,
+   "seed": 0,
+   "R1-R4": [
+    3,
+    1,
+    1,
+    1
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 1
+  },
+  {
+   "board_idx": 21,
+   "seed": 1,
+   "R1-R4": [
+    3,
+    1,
+    1,
+    1
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 1
+  },
+  {
+   "board_idx": 21,
+   "seed": 2,
+   "R1-R4": [
+    3,
+    1,
+    1,
+    1
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 1
+  },
+  {
+   "board_idx": 23,
+   "seed": 0,
+   "R1-R4": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 0
+  },
+  {
+   "board_idx": 23,
+   "seed": 2,
+   "R1-R4": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 2
+  },
+  {
+   "board_idx": 28,
+   "seed": 1,
+   "R1-R4": [
+    3,
+    1,
+    1,
+    1
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 1
+  },
+  {
+   "board_idx": 28,
+   "seed": 2,
+   "R1-R4": [
+    3,
+    1,
+    1,
+    1
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 1
+  },
+  {
+   "board_idx": 29,
+   "seed": 0,
+   "R1-R4": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 0
+  },
+  {
+   "board_idx": 29,
+   "seed": 1,
+   "R1-R4": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 2
+  },
+  {
+   "board_idx": 29,
+   "seed": 2,
+   "R1-R4": [
+    3,
+    1,
+    1,
+    1
+   ],
+   "celulas_vazias": 2,
+   "celulas_multiplas": 1
+  }
  ]
 }

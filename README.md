@@ -98,7 +98,10 @@ trabalho3-sudoku/
 │   ├── sample_boards.csv            ← 6 tabuleiros fornecidos
 │   ├── generated_4x4.csv            ← 24 tabuleiros gerados (seed 2026)
 │   ├── benchmark_4x4.csv            ← 6 fornecidos + 24 gerados = 10 por dificuldade
-│   └── benchmark_9x9.csv            ← 9 tabuleiros 9x9 gerados (seed 2026)
+│   ├── benchmark_4x4_sem_solucao.csv ← 8 tabuleiros sem solução (estratégias extras)
+│   ├── benchmark_9x9.csv            ← 9 tabuleiros 9x9 gerados (seed 2026)
+│   ├── benchmark_9x9_sem_solucao.csv ← os 9 anteriores com uma pista trocada
+│   └── benchmark_9x9_busca.csv      ← 15 tabuleiros: 36 pistas, 26 pistas e sem solução
 ├── tests/                           ← pytest
 └── results*.csv / *.json            ← saídas dos experimentos (ver abaixo)
 ```
@@ -205,6 +208,8 @@ python -m sudoku_9x9.estrategias --workers 4
 
 # estratégias extras: reinícios, propagação unitária, RC2 e híbrido
 python -m sudoku.estrategias --workers 4
+# só o reparo nos 8 tabuleiros sem solução
+python -m sudoku.estrategias --workers 4 --so-reparo
 
 # refazer as tabelas a partir de um results.csv existente, sem rodar solvers
 python -m sudoku.experiments --out results.csv --summarize-only
@@ -232,6 +237,9 @@ Arquivos gerados (prefixo = `--out`):
 | `results.rule_profile.csv` | regras violadas nas execuções que falham |
 | `results.histories.json` | histórico MaxSAT (violações, células resetadas) de todas as execuções |
 | `results.repair_traces.json` | casos completos de reparo com o trace integral do LTN/LBM |
+| `results_estrategias.csv` / `.json` | estratégias extras nos 30 tabuleiros; violações antes da extração e geração a partir do vazio |
+| `results_estrategias_reparo.csv` | heurísticas e híbrido nos 8 tabuleiros sem solução |
+| `results_9x9_estrategias.csv` | estratégias do 9x9 nos três conjuntos de tabuleiros |
 
 `iterations` soma unidades diferentes: épocas do Adam no LTN e passos de
 Metropolis no LBM (coluna `iteration_unit` nos resumos).
@@ -258,6 +266,8 @@ Estratégias extras, em experimento separado com os mesmos tabuleiros e seeds
 O bônus 9×9 registrou 16 soluções com as pistas originais em 72 execuções.
 Duas execuções terminaram com violações e 54 atingiram o limite de 60 segundos.
 Em experimento posterior, com 3 seeds (27 execuções por método), o LTN original
-resolveu 8, o LBM original 5, o LBM por célula 25 e o híbrido 27.
+resolveu 8, o LBM original 5, o LBM por célula 25 e o híbrido 27. Em cinco
+tabuleiros com apenas 26 pistas (15 execuções), a propagação sozinha resolveu 9,
+o LBM por célula 7 e o híbrido 15.
 Os detalhes estão no [resumo 4×4](results.summary.csv), no
 [resumo 9×9](results_9x9.summary.csv) e no [relatório PDF](relatorio.pdf).
