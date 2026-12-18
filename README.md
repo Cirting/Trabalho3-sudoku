@@ -2,7 +2,6 @@
 
 **Disciplina:** Inteligência Artificial Neuro-Simbólica
 **Professor:** Edjard Mota — ICOMP/UFAM
-**Prazo:** 3 semanas (ver ENUNCIADO.pdf)
 **Repositório:** https://github.com/Cirting/Trabalho3-sudoku
 
 Status: KB (R1–R5), LTN, LBM, MaxSAT com 3 heurísticas, experimentos
@@ -18,7 +17,7 @@ O material da disciplina apresenta o Sudoku como exemplo de raciocínio em
 NeSy AI (slides 7–15), mostra que RBM é um modelo generativo (slide 16) e
 que LBM estende RBM com restrições lógicas (slides 18–19).
 
-Você deve implementar e comparar **três formas de raciocinar** sobre a
+O trabalho implementa e compara **três formas de raciocinar** sobre a
 mesma base de conhecimento (as regras do Sudoku):
 
 1. **LTN** — raciocínio por diferenciação (gradiente).
@@ -55,7 +54,7 @@ outro ambiente (`python -m venv .venv` + `.venv\Scripts\activate`) ou rode
 pelo WSL:
 
 ```bash
-wsl -e bash -lc 'cd "/mnt/c/.../IA Final" && .venv/bin/python -m pytest -v'
+wsl -e bash -lc 'cd "/mnt/c/caminho/do/projeto" && .venv/bin/python -m pytest -v'
 ```
 
 ---
@@ -78,6 +77,8 @@ trabalho3-sudoku/
 ├── README.md
 ├── ENUNCIADO.tex / .pdf             ← enunciado completo
 ├── requirements.txt
+├── relatorio.pdf                    ← relatório no formato SBC
+├── relatorio/                       ← fonte LaTeX do relatório
 ├── docs/
 │   ├── teoria.md / neurosymbolic_resumo.md
 │   └── ANALISE.md                   ← análise crítica (entrega)
@@ -87,9 +88,11 @@ trabalho3-sudoku/
 │   ├── lbm_solver.py                ← LBM, energia + simulated annealing
 │   ├── maxsat_repair.py             ← laço de reparo, heurísticas degree/random/greedy
 │   ├── experiments.py               ← benchmark, métricas, tabelas
+│   ├── estrategias.py               ← reinícios, propagação, RC2 e híbrido
 │   └── boards.py                    ← gerador/contador de instâncias (só p/ benchmark)
 ├── sudoku_9x9/                      ← bônus 9x9 (mesmos algoritmos, N=9)
 │   ├── kb.py, ltn_solver.py, lbm_solver.py, maxsat_repair.py
+│   ├── estrategias.py               ← LBM por célula, propagação e híbrido
 │   └── experiments.py               ← atalho para o benchmark 9x9
 ├── data/
 │   ├── sample_boards.csv            ← 6 tabuleiros fornecidos
@@ -104,10 +107,10 @@ trabalho3-sudoku/
 
 ## Validação cruzada com SAT solver (opcional, recomendado)
 
-A função `write_cnf` em `sudoku/kb.py` exporta sua KB para o formato
-DIMACS CNF, que qualquer SAT solver entende. Isso serve para **validar
-sua KB de forma independente** do `_grader.py`: se o Minisat disser
-`SATISFIABLE`, sua KB está correta.
+A função `write_cnf` em `sudoku/kb.py` exporta a KB para o formato
+DIMACS CNF, que qualquer SAT solver entende. Isso serve para **conferir a
+KB de forma independente**: um tabuleiro com solução deve dar
+`SATISFIABLE`, e um sem solução, `UNSATISFIABLE`.
 
 ### Como rodar
 
@@ -177,22 +180,8 @@ with Minisat22(bootstrap_with=[[int(x) for x in l.split()[:-1]] for l in lines])
 
 | Resposta | Significado |
 |---|---|
-| `SATISFIABLE` | Sua KB está correta e o tabuleiro tem solução |
-| `UNSATISFIABLE` | Sua KB tem erro (regra mal codificada) OU o tabuleiro é inconsistente |
-
-Se o `_grader.py` disser OK mas o Minisat disser `UNSATISFIABLE`,
-há um bug na sua KB.
-
-### Onde encaixar no seu código
-
-Se quiser integrar no `experiments.py`, adicione ao final de `run_one`:
-
-```python
-from sudoku.kb import write_cnf
-write_cnf(build_kb(board), f"sudoku_{board_idx}.cnf")
-```
-
-Isso salva um `.cnf` por instância, útil para debug.
+| `SATISFIABLE` | existe um preenchimento que respeita as regras e as pistas |
+| `UNSATISFIABLE` | o tabuleiro não tem solução (como os de índices 2 e 4 do benchmark) ou há erro na KB |
 
 ---
 
@@ -210,6 +199,12 @@ python -m sudoku.experiments --benchmark data/sample_boards.csv --out results_sa
 
 # reproduzir o bônus 9x9 (seed 0, timeout 60 s)
 python -m sudoku_9x9.experiments --workers 4 --timeout 60
+
+# 9x9 com LBM por célula, propagação e híbrido (3 seeds, ~25 min com 12 processos)
+python -m sudoku_9x9.estrategias --workers 4
+
+# estratégias extras: reinícios, propagação unitária, RC2 e híbrido
+python -m sudoku.estrategias --workers 4
 
 # refazer as tabelas a partir de um results.csv existente, sem rodar solvers
 python -m sudoku.experiments --out results.csv --summarize-only
@@ -250,35 +245,19 @@ Metropolis no LBM (coluna `iteration_unit` nos resumos).
 | LTN + MaxSAT | 270 | 216 | 37 | 253 |
 | LBM + MaxSAT | 270 | 252 | 18 | 270 |
 
+Estratégias extras, em experimento separado com os mesmos tabuleiros e seeds
+(84 execuções com solução e 6 sem):
+
+| Estratégia | Com solução, pistas originais | Sem solução, regras satisfeitas |
+|---|---:|---:|
+| LTN (configuração original) | 68 de 84 | 0 de 6 |
+| LTN com reinícios | 81 de 84 | 0 de 6 |
+| LTN com média-p e reinícios | 84 de 84 | 0 de 6 |
+| Híbrido (propagação + LTN ou LBM + RC2) | 84 de 84 | 6 de 6 |
+
 O bônus 9×9 registrou 16 soluções com as pistas originais em 72 execuções.
 Duas execuções terminaram com violações e 54 atingiram o limite de 60 segundos.
+Em experimento posterior, com 3 seeds (27 execuções por método), o LTN original
+resolveu 8, o LBM original 5, o LBM por célula 25 e o híbrido 27.
 Os detalhes estão no [resumo 4×4](results.summary.csv), no
 [resumo 9×9](results_9x9.summary.csv) e no [relatório PDF](relatorio.pdf).
-
----
-
-## Entregáveis (no seu repositório GitHub)
-
-1. Código com **todos os `TODO`/`NotImplementedError` resolvidos**.
-2. `docs/ANALISE.md` preenchido (≥ 1200 palavras).
-3. `README.md` **atualizado** com:
-   - instruções de reprodução dos seus experimentos;
-   - tabela com os resultados obtidos;
-   - link para o vídeo de demonstração (opcional).
-4. (Opcional, +5%) `relatorio.pdf` ≤ 6 páginas, formato SBC.
-
----
-
-## Equipes
-
-- **3 a 6 pessoas**.
-- Um repositório por equipe.
-- O `ANALISE.md` deve indicar **quem escreveu qual seção**.
-- Discussão entre equipes é permitida; **compartilhar código é proibido**.
-
----
-
-## Dúvidas
-
-- Abra uma **issue** no repositório da disciplina.
-- Ou mande e-mail para `edjard@icomp.ufam.edu.br`.
