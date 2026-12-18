@@ -31,7 +31,7 @@ def test_hibrido_relaxa_o_minimo():
 
 
 def test_hibrido_resolve_onde_a_propagacao_para():
-    item = read_csv("data/benchmark_9x9_busca.csv")[7]
+    item = read_csv("data/benchmark_9x9_busca.csv")[5]
     parcial, conflito = propagar(item["board"])
     assert not conflito and any(0 in linha for linha in parcial)
     saida, relaxadas = hibrido(item["board"])
