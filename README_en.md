@@ -9,8 +9,7 @@
 
 Status: KB (R1–R5), LTN, LBM, MaxSAT with 3 heuristics, experiments
 (30 4x4 boards × 3 seeds), and the bonus items: **extra reasoning strategies**,
-**9x9 Sudoku** (`sudoku_9x9/`), and a **report in SBC format**
-([relatorio.pdf](docs/relatorio/relatorio.pdf), in Portuguese). The **paper** is available in
+**9x9 Sudoku** (`sudoku_9x9/`), and the **report, written as a paper**, in
 [English](paper/paper_en.pdf) and in [Portuguese](paper/paper_pt.pdf). The critical analysis is in
 [docs/ANALISE_en.md](docs/ANALISE_en.md) ([Portuguese](docs/ANALISE.md)), and the main results are summarized in
 [Results](#results).
@@ -129,8 +128,7 @@ trabalho3-sudoku/
 ├── paper/                           ← paper in English and in Portuguese (PDF and .tex)
 ├── docs/
 │   ├── teoria.md / neurosymbolic_resumo.md
-│   ├── ANALISE_en.md / ANALISE.md   ← critical analysis, in English and in Portuguese
-│   └── relatorio/                   ← report in SBC format, written before the paper
+│   └── ANALISE_en.md / ANALISE.md   ← critical analysis, in English and in Portuguese
 ├── sudoku/                          ← 4x4
 │   ├── kb.py                        ← clauses R1–R5 (448 + clues)
 │   ├── ltn_solver.py                ← LTN (LTNtorch), gradient

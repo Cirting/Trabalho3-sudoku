@@ -5,5 +5,4 @@ out.csv
 *.pdf
 !ENUNCIADO.pdf
 !paper/*.pdf
-!docs/relatorio/relatorio.pdf
 .pytest_cache/
