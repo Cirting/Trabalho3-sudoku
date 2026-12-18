@@ -1,5 +1,7 @@
 # Raciocínio neuro-simbólico aplicado ao Sudoku
 
+*[English version](ANALISE_en.md)*
+
 - **Equipe:** Busnassum Mauricio Sambú, Cirus Alexandre Tinga e Paulo Ricardo Lima de Souza.
 - **Disciplina:** Fundamentos de IA, ICOMP/UFAM.
 - **Repositório:** [Trabalho3-sudoku](https://github.com/Cirting/Trabalho3-sudoku).
@@ -10,32 +12,32 @@ Uma casa do Sudoku está ligada à sua linha, à sua coluna e ao seu bloco. Pree
 
 O LTN representa valores de verdade contínuos com sigmoides. A satisfação das quatro regras estruturais é agregada na função de perda, que acrescenta uma penalidade para pistas incompatíveis com o estado contínuo. O Adam ajusta o tensor de parâmetros. A extração toma o maior valor em cada casa e preserva as pistas fixas. Uma satisfação fuzzy alta é informativa durante o treinamento, mas a aprovação do tabuleiro extraído depende da verificação discreta das cláusulas. Isso torna possível acompanhar tanto a qualidade do estado contínuo quanto o resultado que o usuário efetivamente recebe.
 
-O LBM atribui energia a configurações binárias. Cada cláusula contribui com o produto dos complementos dos valores dos seus literais, e sua energia é a soma ponderada dessas contribuições. O simulated annealing propõe mudanças locais e aceita algumas subidas de energia conforme a temperatura. O modelo é generativo porque pode partir de uma configuração aleatória e amostrar candidatos favorecidos pela energia lógica, inclusive sem receber um tabuleiro resolvido. O laço inspirado em MaxSAT observa a resposta dos solvers, identifica cláusulas violadas, relaxa uma pista selecionada e chama o mesmo solver novamente. Nesse ciclo, a KB estrutural permanece obrigatória. Degree usa a frequência da casa nas violações, random escolhe entre as candidatas com seed fixa e greedy avalia o efeito de testar cada reset.
+O LBM atribui energia a configurações binárias. No artigo de referência (Tran et al.), a LBM parte de uma máquina de Boltzmann restrita, com unidades ocultas. Aqui, como pede o enunciado, usamos só a energia das cláusulas sobre as variáveis do tabuleiro. Cada cláusula contribui com o produto dos complementos dos valores dos seus literais, e sua energia é a soma ponderada dessas contribuições. O simulated annealing propõe mudanças locais e aceita algumas subidas de energia conforme a temperatura. O modelo é generativo porque pode partir de uma configuração aleatória e amostrar candidatos favorecidos pela energia lógica, inclusive sem receber um tabuleiro resolvido. O laço inspirado em MaxSAT observa a resposta dos solvers, identifica cláusulas violadas, relaxa uma pista selecionada e chama o mesmo solver novamente. Nesse ciclo, a KB estrutural permanece obrigatória. Degree usa a frequência da casa nas violações, random escolhe entre as candidatas com seed fixa e greedy avalia o efeito de testar cada reset.
 
 ## 2. Protocolo e resultados 4×4
 
-O benchmark reúne dez tabuleiros por dificuldade. Seis vieram da amostra original e 24 foram gerados com solução única. Entre os originais, os índices 2 e 4 são inconsistentes e o índice 5 admite duas soluções. Os índices começam em zero. Para cada tabuleiro foram usadas as sementes 0, 1 e 2 em oito configurações: dois métodos isolados e seis combinações dos dois solvers com as três heurísticas de reparo. Isso totaliza 720 execuções, das quais 620 satisfizeram todas as pistas originais, 55 resolveram apenas a KB relaxada, 40 terminaram com violações e cinco atingiram o timeout de 120 segundos.
+O benchmark reúne dez tabuleiros por dificuldade. Seis vieram da amostra original e 24 foram gerados com solução única. Entre os originais, os índices 2 e 4 são inconsistentes e o índice 5 admite duas soluções. Os índices começam em zero. Nos arquivos de dados, os níveis fácil, médio e difícil aparecem como easy, medium e hard. Para cada tabuleiro foram usadas as sementes 0, 1 e 2 em oito configurações: dois métodos isolados e seis combinações dos dois solvers com as três heurísticas de reparo. Isso totaliza 720 execuções, das quais 620 satisfizeram todas as pistas originais, 55 resolveram apenas a KB relaxada, 40 terminaram com violações e cinco atingiram o limite de 120 segundos.
 
-Cada taxa usa o total de tentativas do grupo. A média de tempo inclui o corte por timeout, enquanto médias de violações, reparos e iterações usam as métricas disponíveis. A variância é amostral. Uma época de Adam e um passo de Metropolis têm custos diferentes, por isso as iterações são registradas com a unidade correspondente. O benchmark foi retomado de um checkpoint. A carga de CPU variou entre lotes, inclusive por concorrência com a suíte de testes e o bônus, de modo que os tempos são descritivos e dependem do ambiente. O aquecimento inicial dos trabalhadores fica fora da duração do solver.
+Cada taxa usa o total de tentativas do grupo. A média de tempo inclui as execuções cortadas pelo limite de tempo, enquanto médias de violações, reparos e iterações usam as métricas disponíveis. A variância é amostral. Uma época de Adam e um passo de Metropolis têm custos diferentes, por isso as iterações são registradas com a unidade correspondente. O benchmark foi retomado de um checkpoint. A carga de CPU variou entre lotes, inclusive por concorrência com a suíte de testes e o bônus, de modo que os tempos são descritivos e dependem do ambiente. O aquecimento inicial dos trabalhadores fica fora da duração do solver.
 
 |Nível|Método|N|Orig. %|Total %|Tempo (s)|Var. (s²)|Viol.|
 |---|---|---|---|---|---|---|---|
-|easy|LTN|30|93,33|93,33|2,50|52,85|1,00|
-|easy|LBM|30|100,00|100,00|1,15|0,06|0,00|
-|easy|LTN + MaxSAT|90|96,67|100,00|2,91|82,15|0,00|
-|easy|LBM + MaxSAT|90|100,00|100,00|1,15|0,08|0,00|
-|medium|LTN|30|66,67|66,67|12,87|360,11|2,93|
-|medium|LBM|30|90,00|90,00|2,69|8,10|0,67|
-|medium|LTN + MaxSAT|90|76,67|92,22|20,49|959,90|0,34|
-|medium|LBM + MaxSAT|90|90,00|100,00|2,76|9,94|0,00|
-|hard|LTN|30|66,67|66,67|19,56|881,42|2,60|
-|hard|LBM|30|90,00|90,00|6,81|19,14|0,67|
-|hard|LTN + MaxSAT|90|66,67|88,89|22,99|1220,19|0,48|
-|hard|LBM + MaxSAT|90|90,00|100,00|7,44|29,67|0,00|
+|fácil|LTN|30|93,33|93,33|2,50|52,85|1,00|
+|fácil|LBM|30|100,00|100,00|1,15|0,06|0,00|
+|fácil|LTN + MaxSAT|90|96,67|100,00|2,91|82,15|0,00|
+|fácil|LBM + MaxSAT|90|100,00|100,00|1,15|0,08|0,00|
+|médio|LTN|30|66,67|66,67|12,87|360,11|2,93|
+|médio|LBM|30|90,00|90,00|2,69|8,10|0,67|
+|médio|LTN + MaxSAT|90|76,67|92,22|20,49|959,90|0,34|
+|médio|LBM + MaxSAT|90|90,00|100,00|2,76|9,94|0,00|
+|difícil|LTN|30|66,67|66,67|19,56|881,42|2,60|
+|difícil|LBM|30|90,00|90,00|6,81|19,14|0,67|
+|difícil|LTN + MaxSAT|90|66,67|88,89|22,99|1220,19|0,48|
+|difícil|LBM + MaxSAT|90|90,00|100,00|7,44|29,67|0,00|
 
 Orig. é a taxa que satisfaz a KB original. Total inclui a KB relaxada. Viol. é a média de violações residuais na KB ativa. As células ficam preenchidas na saída final dos dois solvers, e a avaliação compara o tabuleiro extraído com a KB. Uma saída com zero violações ativas pode ainda contrariar pistas do problema original. Além da tabela, os registros por execução conservam a seed, o tabuleiro, as pistas alteradas e a contagem de violações originais. Os arquivos [results.csv](../resultados/4x4/results.csv) e [results.summary.csv](../resultados/4x4/results.summary.csv) incluem a quantidade de épocas ou passos e as demais médias e variâncias.
 
-|Método|Heurística|Orig.|Relax.|Falha|Timeout|Reparos médios|
+|Método|Heurística|Orig.|Relax.|Falha|Limite de tempo|Reparos médios|
 |---|---|---|---|---|---|---|
 |LTN + MaxSAT|degree|73|13|3|1|0,27|
 |LTN + MaxSAT|random|70|12|5|3|0,26|
@@ -60,27 +62,27 @@ Tabuleiro × células diferentes. (L) indica que só o LTN falhou, e (X), que os
 
 |Tabuleiro|Nível|Seed 0|Seed 1|Seed 2|
 |---|---|---|---|---|
-|1|easy|3 (L)|0|0|
-|2|medium|6 (X)|0 (X)|5 (X)|
-|4|hard|5 (X)|6 (X)|5 (X)|
-|5|hard|12|0|0|
-|7|easy|0|2 (L)|0|
-|14|medium|5 (L)|3 (L)|0|
-|15|medium|0|3 (L)|0|
-|16|medium|0|2 (L)|0|
-|21|medium|6 (L)|6 (L)|4 (L)|
-|23|hard|3 (L)|0|6 (L)|
-|28|hard|0|6 (L)|6 (L)|
-|29|hard|2 (L)|5 (L)|3 (L)|
+|1|fácil|3 (L)|0|0|
+|2|médio|6 (X)|0 (X)|5 (X)|
+|4|difícil|5 (X)|6 (X)|5 (X)|
+|5|difícil|12|0|0|
+|7|fácil|0|2 (L)|0|
+|14|médio|5 (L)|3 (L)|0|
+|15|médio|0|3 (L)|0|
+|16|médio|0|2 (L)|0|
+|21|médio|6 (L)|6 (L)|4 (L)|
+|23|difícil|3 (L)|0|6 (L)|
+|28|difícil|0|6 (L)|6 (L)|
+|29|difícil|2 (L)|5 (L)|3 (L)|
 |Demais 18|todos|0|0|0|
 
-Dos 68 pares em que ambos os solvers isolados resolveram, 67 produziram soluções idênticas. A comparação célula a célula está registrada em [results.pairwise.csv](../resultados/4x4/results.pairwise.csv), que inclui a coluna cells_diff para cada par com duas saídas. Um tabuleiro coincidente pode ser inválido para ambos, como ocorreu uma vez em medium. Por isso, a identidade da saída foi separada da identidade entre soluções válidas. A existência de uma instância com duas soluções também permite que duas respostas diferentes satisfaçam as mesmas pistas.
+Dos 68 pares em que ambos os solvers isolados resolveram, 67 produziram soluções idênticas. A comparação célula a célula está registrada em [results.pairwise.csv](../resultados/4x4/results.pairwise.csv), que inclui a coluna cells_diff para cada par com duas saídas. Um tabuleiro coincidente pode ser inválido para ambos, como ocorreu uma vez no nível médio. Por isso, a identidade da saída foi separada da identidade entre soluções válidas. A existência de uma instância com duas soluções também permite que duas respostas diferentes satisfaçam as mesmas pistas.
 
 #### Pergunta 2. Qual convergiu primeiro?
 
-**Em tempo médio, o LBM, nos três níveis, e a diferença cresce do easy para o medium e o hard. Na contagem de pares, o LTN terminou primeiro na maioria.**
+**Em tempo médio, o LBM, nos três níveis, e a diferença cresce do fácil para o médio e o difícil. Na contagem de pares, o LTN terminou primeiro na maioria.**
 
-A média do LBM isolado foi menor nos três níveis, com 1,15 s, 2,69 s e 6,81 s, ante 2,50 s, 12,87 s e 19,56 s do LTN. A contagem da primeira convergência dá outra perspectiva. O LTN terminou primeiro em 26 pares easy, 17 medium e 18 hard. O LBM terminou primeiro em 4, 10 e 9 pares, respectivamente, considerando também os casos em que só ele resolveu. As duas leituras são compatíveis com uma distribuição assimétrica. O LTN foi rápido em muitos casos que resolveu, mas as tentativas longas elevaram sua média. No protocolo, diferenças curtas de tempo podem depender da carga da máquina, portanto o resultado temporal deve ser interpretado junto da concordância de resolução.
+A média do LBM isolado foi menor nos três níveis, com 1,15 s, 2,69 s e 6,81 s, ante 2,50 s, 12,87 s e 19,56 s do LTN. A contagem da primeira convergência dá outra perspectiva. O LTN terminou primeiro em 26 pares fáceis, 17 médios e 18 difíceis. O LBM terminou primeiro em 4, 10 e 9 pares, respectivamente, considerando também os casos em que só ele resolveu. As duas leituras são compatíveis com uma distribuição assimétrica. O LTN foi rápido em muitos casos que resolveu, mas as tentativas longas elevaram sua média. No protocolo, diferenças curtas de tempo podem depender da carga da máquina, portanto o resultado temporal deve ser interpretado junto da concordância de resolução.
 
 **Efeito da temperatura inicial do LBM.** A contagem de pares depende de um parâmetro do LBM. Em um teste à parte, o LTN e o LBM com cinco temperaturas iniciais rodaram em sequência, nos mesmos 30 tabuleiros e três seeds. Só a temperatura inicial mudou; a final (0,5), o limite de passos e as três tentativas continuaram iguais. A temperatura 50 é a do benchmark.
 
@@ -124,11 +126,11 @@ Por dificuldade, com 30 pares em cada linha:
 
 |Nível|Ambos válidos|Iguais válidos|Só LTN|Só LBM|Ambos falham|
 |---|---|---|---|---|---|
-|easy|28|28|0|2|0|
-|medium|20|20|0|7|3|
-|hard|20|19|0|7|3|
+|fácil|28|28|0|2|0|
+|médio|20|20|0|7|3|
+|difícil|20|19|0|7|3|
 
-O LTN teve vantagem de tempo em numerosos pares com duas soluções válidas. O LBM apresentou maior taxa de resolução original (84 de 90 contra 68 de 90) e resolveu sete casos medium e sete hard em que o LTN falhou. Os seis casos em que ambos falharam correspondem às duas entradas inconsistentes sob as três seeds. Nelas, nenhuma atribuição consegue preservar todas as pistas. O ganho bruto do MaxSAT foi maior no LTN quando se aceita a KB relaxada: 75,56% para 93,70%, contra 93,33% para 100% no LBM. Se o critério exigir todas as pistas originais, o ganho cai para 4,44 pontos percentuais no LTN e zero no LBM.
+O LTN teve vantagem de tempo em numerosos pares com duas soluções válidas. O LBM apresentou maior taxa de resolução original (84 de 90 contra 68 de 90) e resolveu sete casos médios e sete difíceis em que o LTN falhou. Os seis casos em que ambos falharam correspondem às duas entradas inconsistentes sob as três seeds. Nelas, nenhuma atribuição consegue preservar todas as pistas. O ganho bruto do MaxSAT foi maior no LTN quando se aceita a KB relaxada: 75,56% para 93,70%, contra 93,33% para 100% no LBM. Se o critério exigir todas as pistas originais, o ganho cai para 4,44 pontos percentuais no LTN e zero no LBM.
 
 #### Pergunta 5. Padrão de erro
 
@@ -266,7 +268,7 @@ Entrada: `0 0 0 0 / 1 4 0 0 / 0 0 4 3 / 0 0 0 0`. Saída: `2 1 3 4 / 3 4 1 2 / 1
 
 A adaptação usa blocos 3×3, 729 variáveis e 11.988 cláusulas antes das pistas. Foram avaliados nove tabuleiros, três por nível, com seed 0 e corte de 60 segundos para cada configuração. Os totais incluem as três heurísticas nos métodos com MaxSAT. Em 72 execuções, 16 resolveram com as pistas originais, duas devolveram resultados inválidos e 54 atingiram o limite. O alto número de interrupções limita a comparação entre heurísticas e deriva tanto do orçamento quanto da carga de execução. Trata-se de um protocolo distinto do 4×4, com uma única seed.
 
-|Método|N|Originais|Inválidas|Timeout|
+|Método|N|Originais|Inválidas|Limite de tempo|
 |---|---|---|---|---|
 |LTN|9|3|0|6|
 |LBM|9|1|2|6|
@@ -330,6 +332,7 @@ Código em [sudoku_9x9/estrategias.py](../sudoku_9x9/estrategias.py) e dados em 
 
 - Mota, E. Trabalho 3 de Fundamentos de IA. [Enunciado](../ENUNCIADO.pdf) e [notas de teoria](teoria.md), ICOMP/UFAM, 2026.
 - Badreddine, S., d’Avila Garcez, A., Serafini, L. e Spranger, M. Logic Tensor Networks. Artificial Intelligence, 303, 103649, 2022.
+- Carraro, T., Serafini, L. e Aiolli, F. LTNtorch: PyTorch Implementation of Logic Tensor Networks. arXiv:2409.16045, 2024.
 - Tran, S., Mota, E. e d’Avila Garcez, A. Reasoning in Neurosymbolic AI. arXiv:2505.20313, 2025.
 - Cai, S. e Lei, Z. Old techniques in new ways: Clause weighting, unit propagation and hybridization for maximum satisfiability. Artificial Intelligence, 287, 103354, 2020.
 - Ignatiev, A., Morgado, A. e Marques-Silva, J. RC2: an efficient MaxSAT solver. Journal on Satisfiability, Boolean Modeling and Computation, 11(1), 53–64, 2019.

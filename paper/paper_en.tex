@@ -1,0 +1,378 @@
+% English version. The Portuguese version, paper_pt.tex, has the same structure and data.
+\documentclass[11pt]{article}
+% Format, the same in both versions of the paper.
+\usepackage[a4paper,left=2.4cm,right=2.4cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{times}
+\fi
+\usepackage{amsmath,amssymb,booktabs,float,url,enumitem,titlesec,indentfirst}
+\usepackage[font={small,bf},labelsep=period,skip=4pt]{caption}
+\usepackage{pgfplots}\pgfplotsset{compat=1.16}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\sloppy\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{1.2em}\setlength{\parskip}{0pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{.4em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{.4em}{}
+\titlespacing*{\section}{0pt}{9pt plus 2pt minus 1pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 1pt minus 1pt}{2pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=2pt,topsep=3pt,parsep=0pt}
+\newcommand{\pergunta}[1]{\item \textbf{#1}\ }
+% Title, authors, institution, and repository address
+\newcommand{\cabecalho}[3]{\begin{center}{\Large\bfseries #1\par}\vspace{7pt}
+  {\bfseries #2\par}\vspace{4pt}{\small #3\par}\end{center}}
+\newenvironment{resumoartigo}[1]{\begin{quote}\small\noindent\textbf{#1}\ \itshape}{\end{quote}}
+% Box with the solving traces
+\newcommand{\quadro}[1]{\par\vspace{5pt}\noindent\fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule}\footnotesize #1\end{minipage}}\par\vspace{6pt}}
+% References without labels, in a smaller font
+\makeatletter
+\renewenvironment{thebibliography}[1]{\section*{\refname}\footnotesize
+  \list{}{\setlength{\labelwidth}{0pt}\setlength{\labelsep}{0pt}\setlength{\leftmargin}{1.4em}%
+  \setlength{\itemindent}{-1.4em}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\usecounter{enumiv}}%
+  \renewcommand{\@biblabel}[1]{}\renewcommand{\newblock}{\hskip .11em plus .33em minus .07em}}{\endlist}
+\def\@lbibitem[#1]#2{\item\if@filesw{\let\protect\noexpand\immediate\write\@auxout{\string\bibcite{#2}{#1}}}\fi\ignorespaces}
+\makeatother
+\usepackage[english]{babel}
+\begin{document}
+
+\cabecalho{Neuro-Symbolic Reasoning Applied to Sudoku:\\A Comparative Analysis of LTN, LBM, and MaxSAT}
+{Busnassum Mauricio Sambú, Cirus Alexandre Tinga,\\Paulo Ricardo Lima de Souza}
+{Institute of Computing (ICOMP) -- Federal University of Amazonas (UFAM)\\
+Manaus -- AM -- Brazil \textbar{} Course: Foundations of AI\\
+\texttt{\{busnassum,cirus.tinga,ricardo.lima\}@icomp.ufam.edu.br}\\
+\url{https://github.com/Cirting/Trabalho3-sudoku}}
+
+\begin{resumoartigo}{Abstract.}
+This paper compares reasoning by differentiation, with Logic Tensor Networks (LTN), and by sampling, with Logical
+Boltzmann Machines (LBM), on 4$\times$4 Sudoku, complemented by a MaxSAT-inspired repair loop. Across 720 runs,
+standalone LTN and LBM solved 75.56\% and 93.33\% of their attempts (80.95\% and 100\% of the solvable ones). With
+repair, the LBM satisfied the active constraints in 100\% of runs and preserved all original clues in 93.33\%. A hybrid
+with unit propagation and exact MaxSAT solved every solvable board without changing any clue. A 9$\times$9 extension is
+also evaluated.
+\end{resumoartigo}
+
+\section{Introduction}
+
+Sudoku is a constraint satisfaction problem in which the choice of a value affects its cell, row, column, and block. It
+therefore lets us observe how different methods handle the same set of logical rules. This work \cite{mota2026} compares
+two neuro-symbolic reasoning mechanisms over the same knowledge base (KB): LTN \cite{badreddine2022}, which reasons by
+gradient descent, and LBM \cite{tran2026}, which reasons by sampling. It also investigates clue repair, extra reasoning
+strategies, and the extension to 9$\times$9. The code and records are in the repository given above, and the full
+analysis is in \texttt{docs/ANALISE\_en.md}.
+
+\section{Knowledge base and reasoning mechanisms}
+
+The variable $x_{r,c,k}$ states that cell $(r,c)$ contains $k$; with $N=4$ there are $N^3=64$ variables. For a group
+$G=\{g_1,\dots,g_N\}$, the condition of exactly one true value is
+$EO(G) = (g_1 \vee \dots \vee g_N) \wedge \bigwedge_{i<j} (\neg g_i \vee \neg g_j)$, that is, one existence clause and
+six exclusivity clauses. Rules R1 (one number per cell) and R2, R3, and R4 (each number once per row, column, and block)
+have 16 groups each: 112 clauses per rule and 448 in total. R5 adds one unit clause per clue. The KB was checked with
+MiniSat: without clues, it admits exactly the 288 valid grids.
+
+\subsection{Logic Tensor Networks (LTN): differentiation}
+
+LTN translates R1--R4 into continuous truth degrees through fuzzy operators. A trainable tensor $Z$ gives
+$x_{r,c,k}=\sigma(z_{r,c,k})$, and the loss combines logical satisfaction with a penalty on the clues:
+$L(Z) = 1 - \mathrm{SatAgg}(R1,R2,R3,R4) + \lambda\, L_{\mathrm{clues}}$. The existential quantifier uses the
+probabilistic sum, $1-\prod_i(1-x_i)$, rather than the p-mean of LTNtorch \cite{carraro2024}, under which even the correct solution receives a
+satisfaction of 0.50 (Section~\ref{sec:ext} compares the two). Adam \cite{kingma2015} minimizes the loss, with no solved
+boards as supervision. Extraction takes $\arg\max_k \sigma(z_{r,c,k})$, keeps the clues, and validates the discrete
+solution, since high fuzzy satisfaction does not imply validity.
+
+\subsection{Logical Boltzmann Machines (LBM): sampling}
+
+LBM assigns to each binary state an energy proportional to the violated clauses. With $val_x(\ell)$ the truth value of
+literal $\ell$,
+\begin{equation*}
+  \phi_i(x)=\textstyle\prod_{\ell\in C_i}(1-val_x(\ell)),\qquad E(x)=\lambda\sum_i\phi_i(x),\qquad p(x)\propto e^{-E(x)}.
+\end{equation*}
+Zero energy means that all clauses are satisfied. In \cite{tran2026}, LBM builds on a restricted Boltzmann machine, with hidden units; here, as the assignment asks, only the clause energy over the board variables is used. Simulated annealing \cite{kirkpatrick1983} proposes flipping one or
+two free bits and, by the Metropolis rule \cite{metropolis1953}, accepts the new state with probability
+$\min\{1,e^{-\Delta E/T}\}$, with $T$ decreasing geometrically.
+
+\subsection{MaxSAT-inspired repair: clue relaxation}
+
+R1--R4 are mandatory and the clues (R5) can be relaxed. The loop identifies the clauses violated by the output, removes
+one active clue, and calls the same solver again. The \textbf{degree} heuristic picks the clue that appears most often in
+violated clauses, along the lines of \cite{morris1993}; \textbf{random} draws one candidate, as in \cite{selman1994};
+\textbf{greedy} picks the one that leaves the fewest violations when its removal is simulated, similar to
+\cite{cai2020}. The loop is not an exact MaxSAT solver: it does not guarantee removing the minimum number of clues, and a
+failed search does not prove that the input is inconsistent.
+
+\section{Experimental protocol and results}
+
+The 4$\times$4 benchmark has 30 boards, ten per level: six provided and 24 generated with a unique solution (8, 6, and 4
+clues). Among the provided ones, those with indices 2 and 4 are inconsistent and the one with index 5 admits two solutions; indices run from 0 to 29. Three seeds and eight configurations (two standalone methods and six with repair) give 720 runs, with a limit
+of 120~s each. LTN: one attempt of up to 2,000 epochs, learning rate 0.01, and $\lambda=10$. LBM: $\lambda=10$, up to three attempts of
+20,000 steps, and temperature from 50 to 0.5. LBM can therefore start over, while LTN cannot; Section~\ref{sec:ext} tests LTN with restarts. Repair: up to ten cycles, one clue per cycle. The machine load varied
+between batches, so times are descriptive. \emph{Original} is the rate that satisfies the KB with all clues;
+\emph{active} accepts relaxed clues.
+
+\begin{table}[H]\centering\footnotesize
+\caption{Metrics by difficulty and method. Var.: sample variance of time; Viol.: residual violations in the active KB; Iter.: epochs (LTN) or steps (LBM). Viol., Iter. and Repairs exclude the five interrupted runs.}\label{tab:geral}
+\begin{tabular}{llrrrrrrr}\toprule
+Level & Method & Orig.\,\% & Active\,\% & Time (s) & Var. (s$^2$) & Viol. & Iter. & Repairs\\\midrule
+Easy & LTN & 93.33 & 93.33 & 2.50 & 52.85 & 1.00 & 169 & --\\
+ & LBM & 100.00 & 100.00 & 1.15 & 0.06 & 0.00 & 6,167 & --\\
+ & LTN + repair & 96.67 & 100.00 & 2.91 & 82.15 & 0.00 & 195 & 0.08\\
+ & LBM + repair & 100.00 & 100.00 & 1.15 & 0.08 & 0.00 & 6,167 & 0.00\\
+\midrule
+Medium & LTN & 66.67 & 66.67 & 12.87 & 360.11 & 2.93 & 704 & --\\
+ & LBM & 90.00 & 90.00 & 2.69 & 8.10 & 0.67 & 14,903 & --\\
+ & LTN + repair & 76.67 & 92.22 & 20.49 & 959.90 & 0.34 & 1,090 & 0.45\\
+ & LBM + repair & 90.00 & 100.00 & 2.76 & 9.94 & 0.00 & 15,687 & 0.10\\
+\midrule
+Hard & LTN & 66.67 & 66.67 & 19.56 & 881.42 & 2.60 & 720 & --\\
+ & LBM & 90.00 & 90.00 & 6.81 & 19.14 & 0.67 & 24,338 & --\\
+ & LTN + repair & 66.67 & 88.89 & 22.99 & 1,220.19 & 0.48 & 798 & 0.28\\
+ & LBM + repair & 90.00 & 100.00 & 7.44 & 29.67 & 0.00 & 27,578 & 0.13\\
+\bottomrule\end{tabular}
+\end{table}
+
+Of the 720 runs, 620 satisfied the original KB, 55 only the relaxed one, 40 ended with violations, and five reached the
+time limit (Table~\ref{tab:geral}). Repair took LTN from 75.56\% to 93.70\% on the active KB, but the gain with all
+original clues was 4.44 percentage points. For LBM, the original rate stayed at 93.33\%, the maximum possible, since 6 of
+the 90 runs use boards with no solution. In the other 84, LBM solved all and LTN solved 68. The difference between degree
+and greedy for LTN is a single attempt and does not indicate superiority (Table~\ref{tab:heur}).
+
+\begin{table}[H]\centering\footnotesize
+\caption{Repair heuristics: runs by outcome (90 per row and solver) and mean number of repairs.}\label{tab:heur}
+\begin{tabular}{lrrrrrrrrrr}\toprule
+ & \multicolumn{5}{c}{LTN + repair} & \multicolumn{5}{c}{LBM + repair}\\\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Heuristic & Orig. & Relax. & Fail & Timeout & Repairs & Orig. & Relax. & Fail & Timeout & Repairs\\\midrule
+degree & 73 & 13 & 3 & 1 & 0.27 & 84 & 6 & 0 & 0 & 0.07\\
+random & 70 & 12 & 5 & 3 & 0.26 & 84 & 6 & 0 & 0 & 0.10\\
+greedy & 73 & 12 & 4 & 1 & 0.27 & 84 & 6 & 0 & 0 & 0.07\\
+\bottomrule\end{tabular}
+\end{table}
+
+\section{Direct comparison: LTN $\times$ LBM}
+
+Each board was solved by the two standalone methods with the same seed, which gives 90 pairs.
+
+\begin{enumerate}
+\pergunta{Identical solution?} Yes, in 67 of the 68 pairs in which both solved. The exception is board 5 with seed 0, with
+12 differing cells: it admits two solutions, and each method found one. Table~\ref{tab:cel} also shows the differences
+when at least one method failed.
+
+\begin{table}[H]\centering\footnotesize
+\caption{Board $\times$ differing cells for seeds 0/1/2. $^L$: only LTN failed; $^X$: both failed. The 18 omitted boards have 0/0/0.}\label{tab:cel}
+\begin{tabular}{rl@{\qquad}rl@{\qquad}rl}\toprule
+\multicolumn{2}{c}{Easy} & \multicolumn{2}{c}{Medium} & \multicolumn{2}{c}{Hard}\\\midrule
+1 & 3$^L$ / 0 / 0 & 2 & 6$^X$ / 0$^X$ / 5$^X$ & 4 & 5$^X$ / 6$^X$ / 5$^X$\\
+7 & 0 / 2$^L$ / 0 & 14 & 5$^L$ / 3$^L$ / 0 & 5 & 12 / 0 / 0\\
+ & & 15 & 0 / 3$^L$ / 0 & 23 & 3$^L$ / 0 / 6$^L$\\
+ & & 16 & 0 / 2$^L$ / 0 & 28 & 0 / 6$^L$ / 6$^L$\\
+ & & 21 & 6$^L$ / 6$^L$ / 4$^L$ & 29 & 2$^L$ / 5$^L$ / 3$^L$\\
+\bottomrule\end{tabular}
+\end{table}
+
+\pergunta{Which converged first?} On average, LBM, at all three levels, and the difference in seconds grows with
+difficulty (Table~\ref{tab:geral}). In the pair count, however, LTN finished first in 61 (26 easy, 17 medium, and 18
+hard) and LBM in 23 (4, 10, and 9); in the other six, neither solved. LTN is fast when it converges, but the runs that
+get stuck use up all epochs and raise its mean. This count depends on the initial temperature of the LBM. In a separate
+test, lowering it from 50 to 10 reduced the median from 7,106 to 1,174 steps, and the pairs in which LBM finished first
+went from 27 to 73, with one fewer run solved (83 of 84). The starting point is 27 rather than 23 because this test ran on another machine and the count depends on measured time. At 5, the search cools too early and solves only 67
+(Figure~\ref{fig:graf}b).
+
+\pergunta{Are the solutions stable?} LBM is more stable. Across the three seeds, LTN alternated between success and
+failure on 7 of the 30 boards, and LBM on none. The mean variance per board was, for LTN, 177.76~s$^2$ in time and 12.04
+in violations; for LBM, 4.96~s$^2$ and 0.09. Each method produced more than one valid solution on only one board.
+
+\pergunta{When one fails, does the other also fail?} When both solve, the solutions are equally valid. Whenever LBM
+failed, LTN also failed, but LBM solved 16 pairs in which LTN failed (Table~\ref{tab:conc}a). The six joint failures are
+the two inconsistent boards, with all three seeds.
+
+\pergunta{What is the error pattern?} Both violate R2, R3, and R4 in similar proportions, with a slight predominance of
+the column rule (Table~\ref{tab:conc}b). There are no R1 errors because extraction picks one value per cell; in the
+binary state of the LBM, before extraction, R1 also appears, with 6 of the 30 violations. In LTN, it accounts for 85 of
+the 154: training stalls with cells that have no number above 0.5 (54) or more than one (31), and the $\arg\max$ turns
+this into repetitions. In LBM, all failures come from boards with no solution, where the energy cannot reach zero.
+\end{enumerate}
+
+\begin{table}[H]\centering\footnotesize
+\caption{(a) Agreement matrix for the 90 pairs; (b) violations summed over the failures, by rule.}\label{tab:conc}
+\begin{tabular}{lrr}\toprule
+(a) & LBM solves & LBM fails\\\midrule
+LTN solves & 68 & 0\\
+LTN fails & 16 & 6\\
+\bottomrule\end{tabular}\qquad\qquad
+\begin{tabular}{lrrrrr}\toprule
+(b) & Failures & R1 & R2 & R3 & R4\\\midrule
+LTN & 22 & 0 & 64 & 70 & 62\\
+LBM & 6 & 0 & 12 & 16 & 12\\
+\bottomrule\end{tabular}
+\end{table}
+
+\section{Generation, solving traces, and extensions}\label{sec:ext}
+
+\textbf{Generation.} LBM is a generative model: starting from the empty board, 30 seeds generated 30 valid grids, all
+distinct, in 11,861 steps on average.
+
+\quadro{\textbf{Three solving traces} (coordinates start at 1; boards and full traces in \texttt{docs/ANALISE\_en.md})\\
+\textbf{(1) LBM + degree, board 2, no solution:} the three attempts stopped at energy 60, 80, and 60; once clue (2,1) was
+removed, the energy went from 420 to 0 in 7,624 steps.\\
+\textbf{(2) LTN + greedy, board 1, unique solution:} 18 violations, (1,3) removed; 12 violations, (3,1) removed; zero in
+96 epochs. LTN got stuck, and the loop relaxed correct clues.\\
+\textbf{(3) LTN + random, board 28, unique solution:} 6 violations after 2,000 epochs, (2,1) removed, and zero in 136
+epochs.}
+
+\textbf{Extra strategies on 4$\times$4.} Five changes were tested with the same boards and seeds
+(Table~\ref{tab:ext}a and Figure~\ref{fig:graf}a). \textbf{Restarts:} up to four attempts of 500 epochs, instead of one
+of 2,000, took LTN from 68 to 81 successes out of 84: it either converges early or gets stuck. \textbf{P-mean:} with it,
+LTN solved 80, more than with the probabilistic sum, probably because training stops as soon as the $\arg\max$ is valid,
+without requiring high satisfaction. \textbf{Unit propagation:} the DPLL rule alone solved the 27 boards with a unique
+solution, which indicates that they do not require search. \textbf{Exact MaxSAT:} RC2 \cite{ignatiev2018} confirms that
+dropping one clue is enough on each inconsistent board. \textbf{Hybrid:} it propagates, calls the solver if any cell is
+still empty, and only relaxes clues when RC2 shows that there is no solution. Only 9 of the 90 runs called the solver;
+propagation settled the rest. On eight other boards with no solution (24 runs), the heuristic did not change the number
+of successes: 16 with LTN and 24 with LBM under degree, random, and greedy. The hybrid also solved 24, with LBM (0.97~s,
+against 15.38~s for degree) or with LTN with restarts; with the original LTN, it solved 22.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,xbar,width=.41\textwidth,height=5cm,bar width=7pt,bar shift=0pt,xmin=0,xmax=98,xtick={0,21,42,63,84},
+ symbolic y coords={Hybrid,Propagation,LTN p-mean + rest.,LTN restarts,LTN p-mean,Original LBM,Original LTN},ytick={Hybrid,Propagation,LTN p-mean + rest.,LTN restarts,LTN p-mean,Original LBM,Original LTN},enlarge y limits=.1,nodes near coords,every node near coord/.append style={font=\scriptsize},
+ tick label style={font=\scriptsize},axis lines*=left,xmajorgrids,grid style={gray!25},title={(a) Runs solved (out of 84)},title style={font=\footnotesize\bfseries},
+ legend style={at={(.5,-.16)},anchor=north,draw=none,font=\scriptsize,legend columns=2},
+ legend image code/.code={\draw[#1,draw=none] (0cm,-0.08cm) rectangle (0.25cm,0.1cm);}]
+\addplot[fill=gray!60,draw=none] coordinates {(84,Original LBM)(68,Original LTN)};
+\addplot[fill=teal!70!black,draw=none] coordinates {(84,Hybrid)(81,Propagation)(84,LTN p-mean + rest.)(81,LTN restarts)(80,LTN p-mean)};
+\legend{Before,Extra strategy}
+\end{axis}
+\begin{axis}[at={(a.south east)},anchor=south west,xshift=1.9cm,width=.48\textwidth,height=5cm,ymin=0,ymax=9000,
+ symbolic x coords={50,30,20,10,5},xtick=data,xticklabels={50 (84),30 (84),20 (83),10 (83),5 (67)},enlarge x limits=.12,
+ tick label style={font=\scriptsize},scaled y ticks=false,ytick={0,2000,4000,6000,8000},yticklabels={0,{2,000},{4,000},{6,000},{8,000}},
+ axis lines*=left,ymajorgrids,grid style={gray!25},title={(b) Median LBM steps},title style={font=\footnotesize\bfseries},
+ xlabel={Initial temperature (runs solved, out of 84)},xlabel style={font=\scriptsize}]
+\addplot[teal!70!black,thick,mark=*,nodes near coords,point meta=explicit symbolic,every node near coord/.append style={font=\scriptsize,black,anchor=south west}]
+ coordinates {(50,7106)[7,106](30,5254)[5,254](20,3621)[3,621](10,1174)[1,174](5,646)[646]};
+\end{axis}
+\end{tikzpicture}
+\caption{(a) Solvable runs completed with all original clues, by strategy; (b) effect of the initial temperature on the LBM.}\label{fig:graf}
+\end{figure}
+
+\textbf{9$\times$9 Sudoku.} With $N=9$ there are 729 variables and 11,988 structural clauses. On the original benchmark,
+with nine boards, one seed, and a limit of 60~s, 54 of the 72 runs were interrupted and 16 solved the board. A second experiment
+used three seeds, with no limit (Table~\ref{tab:ext}b). The \textbf{cell-wise LBM} keeps the energy and the Metropolis
+rule, but proposes changing the number of a whole cell, without passing through states in which the cell is empty or has
+two numbers. The temperatures (from 10 to 2.5, tuned on the same boards) and the budget (up to ten attempts of 2 million
+steps, rather than three of 100 thousand) also changed. In a separate test, the original LBM solved 5 of the 27 runs;
+with the cell-wise move alone, 8; with it and more steps, 26; with everything, 25. The p-mean with restarts, the best LTN
+configuration on 4$\times$4, solved none. On nine versions with no solution, the hybrid dropped only one clue, the
+minimum.
+
+Propagation alone solved all nine boards: they are hard for search, not for deduction. Ten others were therefore tested, generated separately: five with 36 clues and five
+with 26. With 26, propagation solved 12 of 15 runs, the cell-wise LBM 9, and the hybrid all of them: propagation fixes the cells that can be deduced, and LBM searches only the remaining ones. With 36, LTN solved
+12 of 15, but only 2 of 9 on the medium boards of the benchmark, which have the same number of clues: the result depends
+on the board, and the sample is small.
+
+\begin{table}[H]\centering\footnotesize
+\caption{(a) Extra strategies on 4$\times$4: successes in the 84 solvable and 6 unsolvable runs; \emph{Unn.}: clues dropped on solvable boards. (b) 9$\times$9 Sudoku: runs solved with the original clues, out of 9 per benchmark level and 15 for the boards with 36 and 26 clues; mean time on the benchmark.}\label{tab:ext}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}[t]{lrrr}\toprule
+(a) Strategy (4$\times$4) & Solv. & Unsolv. & Unn.\\\midrule
+Original LTN & 68 & 0 & --\\
+LTN with restarts & 81 & 0 & --\\
+LTN with p-mean & 80 & 0 & --\\
+LTN with p-mean and restarts & 84 & 0 & --\\
+LTN + degree & 73 & 5 & 17\\
+LTN with restarts + degree & 81 & 5 & 1\\
+LBM & 84 & 0 & --\\
+LBM + degree & 84 & 6 & 0\\
+Propagation & 81 & 0 & --\\
+Hybrid (LTN w/ rest. or LBM) & 84 & 6 & 0\\
+\bottomrule\end{tabular}\hfill
+\begin{tabular}[t]{lrrrrrr}\toprule
+(b) Method (9$\times$9) & Easy & Med. & Hard & T (s) & 36 & 26\\\midrule
+Original LTN & 6 & 2 & 0 & 36.3 & 12 & 0\\
+LTN, p-mean and rest. & 0 & 0 & 0 & 46.0 & 0 & 0\\
+Original LBM & 5 & 0 & 0 & 25.0 & 1 & 0\\
+Cell-wise LBM & 9 & 9 & 7 & 2.7 & 15 & 9\\
+Propagation & 9 & 9 & 9 & 0.04 & 15 & 12\\
+Hybrid & 9 & 9 & 9 & 0.1 & 15 & 15\\
+\bottomrule\end{tabular}
+\end{table}
+
+\section{Conclusion}
+
+On 4$\times$4, LBM had a higher solving rate, lower mean time, and less variation across seeds; LTN was faster in most of
+the pairs in which it converged. Part of the disadvantage of LTN came from the single attempt: with restarts, it gets
+close to LBM. Repair increased the satisfaction of the active KB, which is not the same as solving the original input. On
+9$\times$9 with 26 clues, the hybrid solved all 15 runs; propagation alone solved 12, and the cell-wise LBM, 9. Only the combination of deduction and sampling solved them all. LTN solved
+some of the boards with 36 or more clues and none with 30 or fewer.
+
+\textbf{Use of AI.} ChatGPT/Codex (OpenAI) and Claude (Anthropic) supported the consolidation of the metrics, the
+writing, and the revision.
+
+\begin{thebibliography}{}
+
+\bibitem[Badreddine et~al. 2022]{badreddine2022}
+Badreddine, S., {d'Avila Garcez}, A., Serafini, L., and Spranger, M. (2022).
+\newblock Logic tensor networks.
+\newblock {\em Artificial Intelligence}, 303:103649.
+
+\bibitem[Cai and Lei 2020]{cai2020}
+Cai, S. and Lei, Z. (2020).
+\newblock Old techniques in new ways: Clause weighting, unit propagation and
+  hybridization for maximum satisfiability.
+\newblock {\em Artificial Intelligence}, 287:103354.
+
+\bibitem[Carraro et~al. 2024]{carraro2024}
+Carraro, T., Serafini, L., and Aiolli, F. (2024).
+\newblock {LTNtorch}: {PyTorch} implementation of {Logic Tensor Networks}.
+\newblock arXiv:2409.16045.
+
+\bibitem[Ignatiev et~al. 2019]{ignatiev2018}
+Ignatiev, A., Morgado, A., and Marques-Silva, J. (2019).
+\newblock {RC2}: an efficient {MaxSAT} solver.
+\newblock {\em JSAT}, 11(1):53--64.
+
+\bibitem[Kingma and Ba 2015]{kingma2015}
+Kingma, D.~P. and Ba, J. (2015).
+\newblock Adam: A method for stochastic optimization.
+\newblock In {\em International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Kirkpatrick et~al. 1983]{kirkpatrick1983}
+Kirkpatrick, S., Gelatt, C.~D., and Vecchi, M.~P. (1983).
+\newblock Optimization by simulated annealing.
+\newblock {\em Science}, 220(4598):671--680.
+
+\bibitem[Metropolis et~al. 1953]{metropolis1953}
+Metropolis, N., Rosenbluth, A.~W., Rosenbluth, M.~N., Teller, A.~H., and
+  Teller, E. (1953).
+\newblock Equation of state calculations by fast computing machines.
+\newblock {\em The Journal of Chemical Physics}, 21(6):1087--1092.
+
+\bibitem[Morris 1993]{morris1993}
+Morris, P. (1993).
+\newblock The breakout method for escaping from local minima.
+\newblock In {\em Proceedings of AAAI-93}, pages 40--45.
+
+\bibitem[Mota 2026]{mota2026}
+Mota, E. (2026).
+\newblock Trabalho 3 -- racioc{\'i}nio em {NeSy AI}: Sudoku 4$\times$4 com
+  {LTN}, {LBM} e {MaxSAT}.
+\newblock Enunciado, ICOMP/UFAM.
+
+\bibitem[Selman et~al. 1994]{selman1994}
+Selman, B., Kautz, H., and Cohen, B. (1994).
+\newblock Noise strategies for improving local search.
+\newblock In {\em Proceedings of AAAI-94}, pages 337--343.
+
+\bibitem[Tran et~al. 2025]{tran2026}
+Tran, S., Mota, E., and d'Avila Garcez, A. (2025).
+\newblock Reasoning in neurosymbolic {AI}.
+\newblock arXiv:2505.20313.
+
+\end{thebibliography}
+
+\end{document}

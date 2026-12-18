@@ -5,7 +5,7 @@ processo, para cada tabuleiro e semente. Só a temperatura inicial muda: a
 final (0,5), o limite de passos e as três tentativas são os do solver.
 
 Uso:  python -m sudoku.temperatura
-      python -m sudoku.temperatura --grafico     (só o gráfico; requer matplotlib)
+      python -m sudoku.temperatura --grafico     (só o gráfico, em português e em inglês; requer matplotlib)
 Saída, em resultados/temperatura/: results_temperatura.csv (uma linha por
 execução) e results_temperatura.summary.csv (uma linha por método)
 """
@@ -19,6 +19,13 @@ from .boards import read_csv
 from .kb import build_kb
 from .lbm_solver import LogicalBoltzmannMachine
 from .maxsat_repair import count_violations
+
+
+# Textos do gráfico: resolvidas, passos, eixo e separador de milhar.
+TEXTOS = {
+    "pt": ("Execuções resolvidas (de {})", "Passos até resolver (mediana)", "Temperatura inicial", "."),
+    "en": ("Runs solved (out of {})", "Steps to solve (median)", "Initial temperature", ","),
+}
 
 
 class LBMTemperatura(LogicalBoltzmannMachine):
@@ -74,26 +81,27 @@ def resumir(df):
     return pd.DataFrame(linhas)
 
 
-def grafico(resumo, destino, com_solucao=84):
+def grafico(resumo, destino, com_solucao=84, idioma="pt"):
     """Dois painéis: execuções resolvidas e mediana de passos por temperatura."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    resolvidas, passos, eixo_x, milhar = TEXTOS[idioma]
     lbm = resumo[resumo.metodo == "lbm"].sort_values("tau0", ascending=False)
     x = range(len(lbm))
     fig, eixos = plt.subplots(1, 2, figsize=(8.4, 3.2), dpi=160)
-    paineis = [(lbm.resolvidos, f"Execuções resolvidas (de {com_solucao})", com_solucao * 1.14),
-               (lbm.passos_mediana, "Passos até resolver (mediana)", lbm.passos_mediana.max() * 1.14)]
+    paineis = [(lbm.resolvidos, resolvidas.format(com_solucao), com_solucao * 1.14),
+               (lbm.passos_mediana, passos, lbm.passos_mediana.max() * 1.14)]
     for ax, (y, titulo, topo) in zip(eixos, paineis):
         ax.plot(x, y, color="#2a78d6", lw=2, marker="o", ms=8, clip_on=False)
         for i, v in zip(x, y):
-            ax.annotate(f"{int(v):,}".replace(",", "."), (i, v), xytext=(4, 9),
+            ax.annotate(f"{int(v):,}".replace(",", milhar), (i, v), xytext=(4, 9),
                         textcoords="offset points", ha="left", fontsize=9, color="#333333")
         ax.set_title(titulo, loc="left", fontsize=10, color="#222222", pad=10)
         ax.set_xticks(list(x), [f"{t:g}" for t in lbm.tau0])
-        ax.set_xlabel("Temperatura inicial", fontsize=9, color="#555555")
+        ax.set_xlabel(eixo_x, fontsize=9, color="#555555")
         ax.set_ylim(0, topo)
-        ax.yaxis.set_major_formatter(lambda v, _: f"{int(v):,}".replace(",", "."))
+        ax.yaxis.set_major_formatter(lambda v, _: f"{int(v):,}".replace(",", milhar))
         ax.tick_params(colors="#555555", labelsize=9, length=0)
         ax.grid(axis="y", color="#e6e6e6", lw=0.8)
         ax.set_axisbelow(True)
@@ -115,8 +123,10 @@ def main(argv=None):
                     help="só refaz o gráfico a partir do resumo já gravado")
     a = ap.parse_args(argv)
     if a.grafico:
-        return grafico(pd.read_csv(a.out + ".summary.csv"),
-                       os.path.join(os.path.dirname(a.out), "temperatura.png"))
+        resumo = pd.read_csv(a.out + ".summary.csv")
+        for idioma, nome in (("pt", "temperatura.png"), ("en", "temperatura_en.png")):
+            grafico(resumo, os.path.join(os.path.dirname(a.out), nome), idioma=idioma)
+        return
     import torch
     torch.set_num_threads(1)
     itens, metodos, linhas = read_csv(a.benchmark), [None, *a.tau0], []

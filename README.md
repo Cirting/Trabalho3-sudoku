@@ -1,5 +1,9 @@
 # Trabalho 3 — Raciocínio em NeSy AI: Sudoku 4x4 com LTN, LBM e MaxSAT
 
+> **English:** this project compares three ways of reasoning (LTN, LBM, and MaxSAT repair) on 4x4 Sudoku.
+> Read the [full analysis in English](docs/ANALISE_en.md), the [paper](paper/paper_en.pdf), or the
+> [README in English](README_en.md), which includes the installation steps.
+
 **Disciplina:** Fundamentos de IA, ICOMP/UFAM
 **Equipe:** Busnassum Mauricio Sambú, Cirus Alexandre Tinga e Paulo Ricardo Lima de Souza
 **Professor:** Edjard Mota — ICOMP/UFAM
@@ -8,7 +12,8 @@
 Status: KB (R1–R5), LTN, LBM, MaxSAT com 3 heurísticas, experimentos
 (30 tabuleiros 4x4 × 3 seeds) e os bônus: **estratégias extras de raciocínio**,
 **Sudoku 9x9** (`sudoku_9x9/`) e **relatório no formato SBC**
-([relatorio.pdf](relatorio.pdf)). Análise crítica em
+([relatorio.pdf](docs/relatorio/relatorio.pdf)). O **artigo** está em
+[português](paper/paper_pt.pdf) e em [inglês](paper/paper_en.pdf). Análise crítica em
 [docs/ANALISE.md](docs/ANALISE.md); resultados resumidos em
 [Resultados](#resultados).
 
@@ -42,23 +47,66 @@ mesma base de conhecimento (as regras do Sudoku):
 
 ## Instalação
 
-Requer Python 3.10+ (experimentos rodados com Python 3.14, torch 2.16 CPU,
-LTNtorch; estratégias extras e teste de temperatura com Python 3.12). O pacote do LTN é `LTNtorch` (importado como `ltn`).
+Precisa do **Python 3.10 ou mais novo** e do **Git**. Os experimentos principais
+rodaram no Linux (Ubuntu no WSL) com Python 3.14 e torch 2.16 CPU; as estratégias
+extras e o teste de temperatura, no Windows com Python 3.12. No macOS não testamos.
+
+O `requirements.txt` instala tudo o que o projeto usa, inclusive o LTN
+(pacote `LTNtorch`, importado como `ltn`) e o `python-sat`.
+
+### Windows (PowerShell)
+
+1. Instale o [Python](https://www.python.org/downloads/), marcando "Add python.exe
+   to PATH", e o [Git](https://git-scm.com/downloads).
+2. Abra o PowerShell na pasta em que quer o projeto e rode:
+
+```powershell
+git clone https://github.com/Cirting/Trabalho3-sudoku.git
+cd Trabalho3-sudoku
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Se o PowerShell bloquear o `Activate.ps1`, rode antes, na mesma janela:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+```
+
+### macOS (Terminal)
+
+Com o [Homebrew](https://brew.sh/) instalado:
 
 ```bash
+brew install python git
+git clone https://github.com/Cirting/Trabalho3-sudoku.git
+cd Trabalho3-sudoku
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-**Windows:** o ambiente usado nos experimentos foi criado no **WSL**
-(Ubuntu). O `.venv` existente é um ambiente Linux; no Windows nativo, crie
-outro ambiente (`python -m venv .venv` + `.venv\Scripts\activate`) ou rode
-pelo WSL:
+### Linux (Ubuntu/Debian)
 
 ```bash
-wsl -e bash -lc 'cd "/mnt/c/caminho/do/projeto" && .venv/bin/python -m pytest -v'
+sudo apt update
+sudo apt install python3 python3-venv git
+git clone https://github.com/Cirting/Trabalho3-sudoku.git
+cd Trabalho3-sudoku
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
+
+### Depois de instalar
+
+- Com o ambiente ativado, aparece `(.venv)` no começo da linha, e os comandos
+  abaixo são iguais nos três sistemas.
+- Ao abrir um terminal novo, entre na pasta do projeto e ative o ambiente de novo.
+- Para refazer o gráfico das temperaturas, instale também o matplotlib:
+  `python -m pip install matplotlib`.
+- No PowerShell, um comando dividido em duas linhas com `\` deve ser escrito em uma só.
 
 ---
 
@@ -77,14 +125,14 @@ leva alguns minutos.
 
 ```
 trabalho3-sudoku/
-├── README.md
+├── README.md / README_en.md         ← este arquivo, em português e em inglês
 ├── ENUNCIADO.tex / .pdf             ← enunciado completo
 ├── requirements.txt
-├── relatorio.pdf                    ← relatório no formato SBC
-├── relatorio/                       ← fonte LaTeX do relatório
+├── paper/                           ← artigo em português e em inglês (PDF e .tex)
 ├── docs/
 │   ├── teoria.md / neurosymbolic_resumo.md
-│   └── ANALISE.md                   ← análise crítica (entrega)
+│   ├── ANALISE.md / ANALISE_en.md   ← análise crítica, em português e em inglês
+│   └── relatorio/                   ← relatório no formato SBC, anterior ao artigo
 ├── sudoku/                          ← 4x4
 │   ├── kb.py                        ← cláusulas R1–R5 (448 + pistas)
 │   ├── ltn_solver.py                ← LTN (LTNtorch), gradiente
@@ -132,7 +180,7 @@ KB de forma independente**: um tabuleiro com solução deve dar
 Abra o terminal na raiz do projeto e execute:
 
 ```bash
-python3 -c "
+python -c "
 from sudoku.kb import build_kb, write_cnf
 board = [[1,0,0,0],[0,0,4,0],[0,3,0,0],[0,0,0,2]]
 kb = build_kb(board)
@@ -143,7 +191,10 @@ print(f'KB gerada com {len(kb)} cláusulas')
 
 Isso cria o arquivo `sudoku.cnf` na raiz do projeto.
 
-**Passo 2 — Instalar um SAT solver (uma vez só)**
+**Passo 2 — Escolher o SAT solver**
+
+O `python-sat` já vem com o `requirements.txt` e funciona nos três sistemas. Se
+preferir o programa Minisat:
 
 No macOS (via Homebrew):
 
@@ -155,12 +206,6 @@ No Linux (Ubuntu/Debian):
 
 ```bash
 sudo apt install minisat
-```
-
-Alternativa em Python (funciona em qualquer sistema):
-
-```bash
-pip install python-sat
 ```
 
 **Passo 3 — Rodar o solver no arquivo `.cnf`**
@@ -180,7 +225,7 @@ SATISFIABLE
 Ou, se usar `python-sat`:
 
 ```bash
-python3 -c "
+python -c "
 from pysat.solvers import Minisat22
 with open('sudoku.cnf') as f:
     lines = [l for l in f if not l.startswith('p') and not l.startswith('c')]
@@ -283,7 +328,7 @@ Estratégias extras, em experimento separado com os mesmos tabuleiros e seeds
 | LTN (configuração original) | 68 de 84 | 0 de 6 |
 | LTN com reinícios | 81 de 84 | 0 de 6 |
 | LTN com média-p e reinícios | 84 de 84 | 0 de 6 |
-| Híbrido (propagação + LTN ou LBM + RC2) | 84 de 84 | 6 de 6 |
+| Híbrido (propagação + LTN com reinícios ou LBM + RC2) | 84 de 84 | 6 de 6 |
 
 O bônus 9×9 registrou 16 soluções com as pistas originais em 72 execuções.
 Duas execuções terminaram com violações e 54 atingiram o limite de 60 segundos.
@@ -296,4 +341,4 @@ Em teste à parte no 4×4, baixar a temperatura inicial do LBM de 50 para 10 red
 a mediana de 7.106 para 1.174 passos, com 83 das 84 execuções resolvidas; com 5,
 foram 67.
 Os detalhes estão no [resumo 4×4](resultados/4x4/results.summary.csv), no
-[resumo 9×9](resultados/9x9/results_9x9.summary.csv) e no [relatório PDF](relatorio.pdf).
+[resumo 9×9](resultados/9x9/results_9x9.summary.csv) e no [artigo](paper/paper_pt.pdf).
