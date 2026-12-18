@@ -6,13 +6,13 @@ Uso:
 
 O harness detecta o tamanho do tabuleiro (81 valores por linha) e usa a KB e
 os solvers deste pacote. Padrões: data/benchmark_9x9.csv, seed 0, timeout
-300 s, saída results_9x9.csv (+ arquivos auxiliares).
+300 s, saída resultados/9x9/results_9x9.csv (+ arquivos auxiliares).
 """
 import sys
 
 from sudoku.experiments import main as _main
 
-DEFAULTS = ["--benchmark", "data/benchmark_9x9.csv", "--out", "results_9x9.csv",
+DEFAULTS = ["--benchmark", "data/benchmark_9x9.csv", "--out", "resultados/9x9/results_9x9.csv",
             "--seeds", "0", "--timeout", "300"]
 
 

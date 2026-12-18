@@ -33,7 +33,7 @@ Cada taxa usa o total de tentativas do grupo. A média de tempo inclui o corte p
 |hard|LTN + MaxSAT|90|66,67|88,89|22,99|1220,19|0,48|
 |hard|LBM + MaxSAT|90|90,00|100,00|7,44|29,67|0,00|
 
-Orig. é a taxa que satisfaz a KB original. Total inclui a KB relaxada. Viol. é a média de violações residuais na KB ativa. As células ficam preenchidas na saída final dos dois solvers, e a avaliação compara o tabuleiro extraído com a KB. Uma saída com zero violações ativas pode ainda contrariar pistas do problema original. Além da tabela, os registros por execução conservam a seed, o tabuleiro, as pistas alteradas e a contagem de violações originais. Os arquivos [results.csv](../results.csv) e [results.summary.csv](../results.summary.csv) incluem a quantidade de épocas ou passos e as demais médias e variâncias.
+Orig. é a taxa que satisfaz a KB original. Total inclui a KB relaxada. Viol. é a média de violações residuais na KB ativa. As células ficam preenchidas na saída final dos dois solvers, e a avaliação compara o tabuleiro extraído com a KB. Uma saída com zero violações ativas pode ainda contrariar pistas do problema original. Além da tabela, os registros por execução conservam a seed, o tabuleiro, as pistas alteradas e a contagem de violações originais. Os arquivos [results.csv](../resultados/4x4/results.csv) e [results.summary.csv](../resultados/4x4/results.summary.csv) incluem a quantidade de épocas ou passos e as demais médias e variâncias.
 
 |Método|Heurística|Orig.|Relax.|Falha|Timeout|Reparos médios|
 |---|---|---|---|---|---|---|
@@ -44,7 +44,7 @@ Orig. é a taxa que satisfaz a KB original. Total inclui a KB relaxada. Viol. é
 |LBM + MaxSAT|random|84|6|0|0|0,10|
 |LBM + MaxSAT|greedy|84|6|0|0|0,07|
 
-No LTN, degree obteve 86 sucessos em 90, greedy obteve 85 e random obteve 82. A diferença entre degree e greedy equivale a uma tentativa nesta amostra e não estabelece superioridade geral. As três heurísticas do LBM chegaram a 90 sucessos com a KB ativa e a 84 com a KB original. No LBM, a escolha da heurística pode mudar quais pistas são removidas e quantas chamadas são necessárias, mesmo quando a taxa final é igual. A comparação detalhada por dificuldade está em [results.summary_heuristics.csv](../results.summary_heuristics.csv).
+No LTN, degree obteve 86 sucessos em 90, greedy obteve 85 e random obteve 82. A diferença entre degree e greedy equivale a uma tentativa nesta amostra e não estabelece superioridade geral. As três heurísticas do LBM chegaram a 90 sucessos com a KB ativa e a 84 com a KB original. No LBM, a escolha da heurística pode mudar quais pistas são removidas e quantas chamadas são necessárias, mesmo quando a taxa final é igual. A comparação detalhada por dificuldade está em [results.summary_heuristics.csv](../resultados/4x4/results.summary_heuristics.csv).
 
 ## 3. Comparação par a par e discussão
 
@@ -74,7 +74,7 @@ Tabuleiro × células diferentes. (L) indica que só o LTN falhou, e (X), que os
 |29|hard|2 (L)|5 (L)|3 (L)|
 |Demais 18|todos|0|0|0|
 
-Dos 68 pares em que ambos os solvers isolados resolveram, 67 produziram soluções idênticas. A comparação célula a célula está registrada em [results.pairwise.csv](../results.pairwise.csv), que inclui a coluna cells_diff para cada par com duas saídas. Um tabuleiro coincidente pode ser inválido para ambos, como ocorreu uma vez em medium. Por isso, a identidade da saída foi separada da identidade entre soluções válidas. A existência de uma instância com duas soluções também permite que duas respostas diferentes satisfaçam as mesmas pistas.
+Dos 68 pares em que ambos os solvers isolados resolveram, 67 produziram soluções idênticas. A comparação célula a célula está registrada em [results.pairwise.csv](../resultados/4x4/results.pairwise.csv), que inclui a coluna cells_diff para cada par com duas saídas. Um tabuleiro coincidente pode ser inválido para ambos, como ocorreu uma vez em medium. Por isso, a identidade da saída foi separada da identidade entre soluções válidas. A existência de uma instância com duas soluções também permite que duas respostas diferentes satisfaçam as mesmas pistas.
 
 #### Pergunta 2. Qual convergiu primeiro?
 
@@ -91,7 +91,7 @@ A média do LBM isolado foi menor nos três níveis, com 1,15 s, 2,69 s e 6,81 s
 |LTN|177,76|12,04|
 |LBM|4,96|0,09|
 
-A estabilidade foi calculada agrupando as três seeds por tabuleiro, método e heurística. Entre os métodos isolados, cada solver apresentou mais de uma solução válida em um dos 30 tabuleiros. Entre os reparadores, 22 grupos tabuleiro–heurística do LTN e nove do LBM apresentaram múltiplas soluções válidas para suas respectivas KBs ativas. Essas contagens incluem soluções após relaxamento e devem ser lidas ao lado da preservação das pistas. A variação entre seeds também aparece nas durações, violações e iterações por tabuleiro, no arquivo [results.stability.csv](../results.stability.csv). Um método pode devolver sempre o mesmo tabuleiro quando converge e ainda apresentar falhas em outras seeds.
+A estabilidade foi calculada agrupando as três seeds por tabuleiro, método e heurística. Entre os métodos isolados, cada solver apresentou mais de uma solução válida em um dos 30 tabuleiros. Entre os reparadores, 22 grupos tabuleiro–heurística do LTN e nove do LBM apresentaram múltiplas soluções válidas para suas respectivas KBs ativas. Essas contagens incluem soluções após relaxamento e devem ser lidas ao lado da preservação das pistas. A variação entre seeds também aparece nas durações, violações e iterações por tabuleiro, no arquivo [results.stability.csv](../resultados/4x4/results.stability.csv). Um método pode devolver sempre o mesmo tabuleiro quando converge e ainda apresentar falhas em outras seeds.
 
 #### Pergunta 4. Qualidade e concordância
 
@@ -150,7 +150,7 @@ Sim. Com 30 sementes e nenhuma pista, gerou 30 grades válidas, todas diferentes
 
 ## 4. Estratégias extras de raciocínio
 
-Este experimento é posterior ao benchmark principal e não altera seus resultados. Foi rodado em outra máquina, com os mesmos 30 tabuleiros e três seeds. O LTN repetiu os mesmos sucessos e falhas nas 90 execuções, mas os tempos não devem ser comparados com os da seção 2. Código em [estrategias.py](../sudoku/estrategias.py) e dados em [results_estrategias.csv](../results_estrategias.csv).
+Este experimento é posterior ao benchmark principal e não altera seus resultados. Foi rodado em outra máquina, com os mesmos 30 tabuleiros e três seeds. O LTN repetiu os mesmos sucessos e falhas nas 90 execuções, mas os tempos não devem ser comparados com os da seção 2. Código em [estrategias.py](../sudoku/estrategias.py) e dados em [results_estrategias.csv](../resultados/estrategias/results_estrategias.csv).
 
 |Estratégia|Com solução (84): pistas originais|Sem solução (6): regras satisfeitas|Pistas soltas sem necessidade|Tempo médio (s), com solução|
 |---|---|---|---|---|
@@ -193,7 +193,7 @@ Este experimento é posterior ao benchmark principal e não altera seus resultad
 |LBM|greedy|24|23|1,04|14,37|
 |LBM|híbrido|24|24|1,00|0,97|
 
-O resultado depende mais do solver do que da heurística: trocar degree por greedy ou random não mudou nenhum total de acertos, e trocar o LTN pelo LBM mudou de 16 para 24. O laço gasta uma busca inteira para descobrir que o tabuleiro não tem solução, e o híbrido evita esse custo porque o RC2 responde antes. Tabuleiros em [benchmark_4x4_sem_solucao.csv](../data/benchmark_4x4_sem_solucao.csv) e execuções em [results_estrategias_reparo.csv](../results_estrategias_reparo.csv).
+O resultado depende mais do solver do que da heurística: trocar degree por greedy ou random não mudou nenhum total de acertos, e trocar o LTN pelo LBM mudou de 16 para 24. O laço gasta uma busca inteira para descobrir que o tabuleiro não tem solução, e o híbrido evita esse custo porque o RC2 responde antes. Tabuleiros em [benchmark_4x4_sem_solucao.csv](../data/benchmark_4x4_sem_solucao.csv) e execuções em [results_estrategias_reparo.csv](../resultados/estrategias/results_estrategias_reparo.csv).
 
 **O que acontece antes da extração.** O argmax escolhe um número por célula e, com isso, esconde as violações de R1. Para ver o erro de cada método, contamos as cláusulas violadas no estado anterior à extração (no LTN, um literal conta como verdadeiro quando seu grau passa de 0,5):
 
@@ -217,7 +217,7 @@ Entrada: `0 0 0 1 / 3 0 0 0 / 0 2 0 0 / 0 0 3 0`. Saída: `4 3 2 1 / 2 1 4 3 / 3
 |0|6|(2,1)|60000 passos. energia inicial → final por tentativa: 430 → 60, 360 → 80, 450 → 60|4 3 2 1 / 3 1 4 3 / 3 2 1 4 / 1 4 3 2|
 |1|0|nenhum|7624 passos. energia inicial → final por tentativa: 420 → 0|4 3 2 1 / 2 1 4 3 / 3 2 1 4 / 1 4 3 2|
 
-[Traços integrais e pistas ativas](../results.sample.repair_traces.json).
+[Traços integrais e pistas ativas](../resultados/4x4/results.sample.repair_traces.json).
 
 **Caso 2. LTN + MaxSAT com greedy, tabuleiro 1, seed 0.**
 
@@ -229,7 +229,7 @@ Entrada: `0 0 3 4 / 0 0 1 0 / 2 0 0 0 / 0 3 0 0`. Saída: `1 2 3 4 / 3 4 1 2 / 4
 |1|12|(3,1)|2000 épocas. satisfação 0,69 → 0,77|2 1 3 4 / 4 3 1 2 / 2 4 2 1 / 1 3 4 4|
 |2|0|nenhum|96 épocas. satisfação 0,69 → 0,73|1 2 3 4 / 3 4 1 2 / 4 1 2 3 / 2 3 4 1|
 
-[Traços integrais e pistas ativas](../results.sample.repair_traces.json).
+[Traços integrais e pistas ativas](../resultados/4x4/results.sample.repair_traces.json).
 
 **Caso 3. LTN + MaxSAT com random, tabuleiro 28, seed 1.**
 
@@ -240,7 +240,7 @@ Entrada: `0 0 0 0 / 1 4 0 0 / 0 0 4 3 / 0 0 0 0`. Saída: `2 1 3 4 / 3 4 1 2 / 1
 |0|6|(2,1)|2000 épocas. satisfação 0,69 → 0,80|2 3 1 4 / 1 4 3 2 / 1 2 4 3 / 3 1 2 1|
 |1|0|nenhum|136 épocas. satisfação 0,70 → 0,75|2 1 3 4 / 3 4 1 2 / 1 2 4 3 / 4 3 2 1|
 
-[Traços integrais e pistas ativas](../results.repair_traces.json).
+[Traços integrais e pistas ativas](../resultados/4x4/results.repair_traces.json).
 
 ## 6. Bônus 9×9
 
@@ -255,7 +255,7 @@ A adaptação usa blocos 3×3, 729 variáveis e 11.988 cláusulas antes das pist
 |LTN + MaxSAT|27|9|0|18|
 |LBM + MaxSAT|27|3|0|24|
 
-Em uma demonstração controlada, a célula (1,1) recebeu um valor que duplicava uma pista da primeira linha. Com degree, LTN e LBM identificaram seis violações iniciais e obtiveram zero violações na KB ativa após um reparo nessa coordenada. Em ambos, a KB original manteve uma violação. Essa demonstração verifica o ciclo de reparo 9×9 e foi registrada separadamente para preservar a interpretação do benchmark. Ver [results_9x9.csv](../results_9x9.csv) e [bonus_9x9_demo.json](../bonus_9x9_demo.json).
+Em uma demonstração controlada, a célula (1,1) recebeu um valor que duplicava uma pista da primeira linha. Com degree, LTN e LBM identificaram seis violações iniciais e obtiveram zero violações na KB ativa após um reparo nessa coordenada. Em ambos, a KB original manteve uma violação. Essa demonstração verifica o ciclo de reparo 9×9 e foi registrada separadamente para preservar a interpretação do benchmark. Ver [results_9x9.csv](../resultados/9x9/results_9x9.csv) e [bonus_9x9_demo.json](../resultados/9x9/bonus_9x9_demo.json).
 
 ### 6.2 LBM por célula e híbrido
 
@@ -291,7 +291,7 @@ Experimento posterior, nos mesmos nove tabuleiros, com as seeds 0, 1 e 2, outra 
 
 Com 26 pistas, nenhuma das partes resolve tudo: a propagação para em dois dos cinco tabuleiros, e o LBM por célula falha em oito das 15 execuções. Juntas, resolvem as 15. A propagação fixa as células dedutíveis, e o LBM procura só nas que sobram. O conjunto traz ainda cinco tabuleiros sem solução, com 30 pistas: o híbrido soltou sempre 1 pista (0,21 s), e o LBM por célula com degree soltou 1,47 em média (26,2 s). Tabuleiros em [benchmark_9x9_busca.csv](../data/benchmark_9x9_busca.csv).
 
-Código em [sudoku_9x9/estrategias.py](../sudoku_9x9/estrategias.py) e dados em [results_9x9_estrategias.csv](../results_9x9_estrategias.csv).
+Código em [sudoku_9x9/estrategias.py](../sudoku_9x9/estrategias.py) e dados em [results_9x9_estrategias.csv](../resultados/estrategias/results_9x9_estrategias.csv).
 
 ## Referências
 

@@ -9,7 +9,7 @@ Também mede a troca do operador existencial do LTN, a geração a partir do
 tabuleiro vazio e as violações do LBM antes do argmax.
 
 Uso:  python -m sudoku.estrategias --workers 8     (requer python-sat)
-Saída: results_estrategias.csv, results_estrategias_reparo.csv e results_estrategias.json
+Saída, em resultados/estrategias/: results_estrategias.csv, results_estrategias_reparo.csv e results_estrategias.json
 """
 from __future__ import annotations
 import argparse
@@ -264,7 +264,7 @@ def main(argv=None):
     ap.add_argument("--benchmark", default="data/benchmark_4x4.csv")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--out", default="results_estrategias")
+    ap.add_argument("--out", default="resultados/estrategias/results_estrategias")
     ap.add_argument("--so-reparo", action="store_true",
                     help="só os tabuleiros sem solução, com os demais resultados já gravados")
     a = ap.parse_args(argv)

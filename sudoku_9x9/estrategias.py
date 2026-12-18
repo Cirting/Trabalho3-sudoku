@@ -14,7 +14,7 @@ Conjuntos de tabuleiros:
                Nos de 26 pistas a propagação nem sempre basta.
 
 Uso:  python -m sudoku_9x9.estrategias --workers 4     (requer python-sat)
-Saída: results_9x9_estrategias.csv e data/benchmark_9x9_sem_solucao.csv
+Saída: resultados/estrategias/results_9x9_estrategias.csv e data/benchmark_9x9_sem_solucao.csv
 """
 from __future__ import annotations
 import argparse
@@ -241,7 +241,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--out", default="results_9x9_estrategias.csv")
+    ap.add_argument("--out", default="resultados/estrategias/results_9x9_estrategias.csv")
     ap.add_argument("--conjuntos", nargs="+", default=["com_solucao", "sem_solucao", "busca"],
                     help="conjuntos a rodar; os demais são mantidos do --out existente")
     a = ap.parse_args(argv)

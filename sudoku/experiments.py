@@ -1,7 +1,7 @@
 """Experimentos do Trabalho 3.
 
 Uso:
-    python -m sudoku.experiments --benchmark data/sample_boards.csv --out results.csv
+    python -m sudoku.experiments --benchmark data/sample_boards.csv --out resultados/4x4/results.csv
 
 Cada execução (tabuleiro x método x heurística x seed) roda num processo
 trabalhador isolado. O processo é reaproveitado entre execuções e só é
@@ -13,7 +13,7 @@ receber tarefas; esse custo único não entra no tempo de nenhuma execução.
 O campo ``time`` é medido dentro do trabalhador e cobre o solver e o laço
 MaxSAT. Em timeout, ``time`` é o tempo decorrido até o corte.
 
-Arquivos gerados a partir de ``--out results.csv``:
+Arquivos gerados a partir de ``--out resultados/4x4/results.csv``:
     results.csv                    uma linha por execução
     results.summary.csv            agregado por (método, dificuldade)
     results.summary_heuristics.csv agregado por (método, heurística, dificuldade)
@@ -749,7 +749,7 @@ def write_summaries(df: pd.DataFrame, out: Path) -> Dict[str, pd.DataFrame]:
 def main(argv=None, *, expected_size=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--benchmark", type=Path, default=Path("data/sample_boards.csv"))
-    ap.add_argument("--out", type=Path, default=Path("results.csv"))
+    ap.add_argument("--out", type=Path, default=Path("resultados/4x4/results.csv"))
     ap.add_argument("--methods", nargs="+", choices=METHODS, default=METHODS)
     ap.add_argument("--heuristics", nargs="+", choices=HEURISTICS, default=HEURISTICS)
     ap.add_argument("--timeout", type=float, default=120.0)

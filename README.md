@@ -103,7 +103,10 @@ trabalho3-sudoku/
 │   ├── benchmark_9x9_sem_solucao.csv ← os 9 anteriores com uma pista trocada
 │   └── benchmark_9x9_busca.csv      ← 15 tabuleiros: 36 pistas, 26 pistas e sem solução
 ├── tests/                           ← pytest
-└── results*.csv / *.json            ← saídas dos experimentos (ver abaixo)
+└── resultados/                      ← saídas dos experimentos (ver abaixo)
+    ├── 4x4/                         ← benchmark principal
+    ├── 9x9/                         ← bônus 9x9
+    └── estrategias/                 ← estratégias extras, 4x4 e 9x9
 ```
 
 ---
@@ -194,11 +197,11 @@ A partir da raiz do projeto:
 
 ```bash
 # 4x4: 30 tabuleiros, 3 seeds e 8 configurações por tabuleiro e seed
-python -m sudoku.experiments --benchmark data/benchmark_4x4.csv --out results.csv \
+python -m sudoku.experiments --benchmark data/benchmark_4x4.csv --out resultados/4x4/results.csv \
     --seeds 0 1 2 --timeout 120 --workers 3
 
 # só os 6 tabuleiros fornecidos
-python -m sudoku.experiments --benchmark data/sample_boards.csv --out results_sample.csv
+python -m sudoku.experiments --benchmark data/sample_boards.csv --out resultados/4x4/results_sample.csv
 
 # reproduzir o bônus 9x9 (seed 0, timeout 60 s)
 python -m sudoku_9x9.experiments --workers 4 --timeout 60
@@ -212,7 +215,7 @@ python -m sudoku.estrategias --workers 4
 python -m sudoku.estrategias --workers 4 --so-reparo
 
 # refazer as tabelas a partir de um results.csv existente, sem rodar solvers
-python -m sudoku.experiments --out results.csv --summarize-only
+python -m sudoku.experiments --out resultados/4x4/results.csv --summarize-only
 
 # (re)gerar instâncias / contar soluções de um CSV
 python -m sudoku.boards --n 4 --per-difficulty 8 --seed 2026 --out data/generated_4x4.csv
@@ -224,7 +227,9 @@ Cada execução roda num processo trabalhador isolado com **timeout real**
 de `torch._dynamo`) acontece antes e não entra no tempo medido. `--workers`
 roda N processos em paralelo, cada um com 1 thread do torch.
 
-Arquivos gerados (prefixo = `--out`):
+Arquivos gerados (prefixo = `--out`). Os `results.*` ficam em `resultados/4x4/`,
+os `results_9x9.*` em `resultados/9x9/`, com os mesmos sufixos, e os das
+estratégias extras em `resultados/estrategias/`:
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -269,5 +274,5 @@ Em experimento posterior, com 3 seeds (27 execuções por método), o LTN origin
 resolveu 8, o LBM original 5, o LBM por célula 25 e o híbrido 27. Em cinco
 tabuleiros com apenas 26 pistas (15 execuções), a propagação sozinha resolveu 9,
 o LBM por célula 7 e o híbrido 15.
-Os detalhes estão no [resumo 4×4](results.summary.csv), no
-[resumo 9×9](results_9x9.summary.csv) e no [relatório PDF](relatorio.pdf).
+Os detalhes estão no [resumo 4×4](resultados/4x4/results.summary.csv), no
+[resumo 9×9](resultados/9x9/results_9x9.summary.csv) e no [relatório PDF](relatorio.pdf).
