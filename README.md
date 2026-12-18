@@ -248,6 +248,7 @@ estratégias extras em `resultados/estrategias/`:
 | `results_estrategias.csv` / `.json` | estratégias extras nos 30 tabuleiros; violações antes da extração e geração a partir do vazio |
 | `results_estrategias_reparo.csv` | heurísticas e híbrido nos 8 tabuleiros sem solução |
 | `results_9x9_estrategias.csv` | estratégias do 9x9 nos três conjuntos de tabuleiros |
+| `temperatura/results_temperatura.csv` / `.summary.csv` | LTN × LBM com temperaturas iniciais de 5 a 50 (`python -m sudoku.temperatura`) |
 
 `iterations` soma unidades diferentes: épocas do Adam no LTN e passos de
 Metropolis no LBM (coluna `iteration_unit` nos resumos).
