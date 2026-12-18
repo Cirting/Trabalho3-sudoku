@@ -46,22 +46,32 @@ mesma base de conhecimento (as regras do Sudoku):
 
 ## Instalação
 
-Precisa do **Python 3.10 ou mais novo** e do **Git**. Os experimentos principais
+Precisa do **Python 3.10 ou mais novo**. Os experimentos principais
 rodaram no Linux (Ubuntu no WSL) com Python 3.14 e torch 2.16 CPU; as estratégias
 extras e o teste de temperatura, no Windows com Python 3.12. No macOS não testamos.
 
 O `requirements.txt` instala tudo o que o projeto usa, inclusive o LTN
 (pacote `LTNtorch`, importado como `ltn`) e o `python-sat`.
 
-### Windows (PowerShell)
+### 1. Instale o Python
 
-1. Instale o [Python](https://www.python.org/downloads/), marcando "Add python.exe
-   to PATH", e o [Git](https://git-scm.com/downloads).
-2. Abra o PowerShell na pasta em que quer o projeto e rode:
+- **Windows:** baixe em [python.org](https://www.python.org/downloads/) e marque
+  "Add python.exe to PATH" na instalação.
+- **macOS:** baixe em [python.org](https://www.python.org/downloads/) ou, com o
+  [Homebrew](https://brew.sh/), rode `brew install python`.
+- **Linux (Ubuntu/Debian):** `sudo apt install python3 python3-venv`.
+
+### 2. Baixe o projeto
+
+No GitHub, clique em **Code → Download ZIP** e extraia a pasta.
+
+### 3. Instale os pacotes
+
+Abra o terminal na pasta do projeto e rode:
+
+**Windows (PowerShell)**
 
 ```powershell
-git clone https://github.com/Cirting/Trabalho3-sudoku.git
-cd Trabalho3-sudoku
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -73,26 +83,9 @@ Se o PowerShell bloquear o `Activate.ps1`, rode antes, na mesma janela:
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 ```
 
-### macOS (Terminal)
-
-Com o [Homebrew](https://brew.sh/) instalado:
+**macOS e Linux**
 
 ```bash
-brew install python git
-git clone https://github.com/Cirting/Trabalho3-sudoku.git
-cd Trabalho3-sudoku
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-### Linux (Ubuntu/Debian)
-
-```bash
-sudo apt update
-sudo apt install python3 python3-venv git
-git clone https://github.com/Cirting/Trabalho3-sudoku.git
-cd Trabalho3-sudoku
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
