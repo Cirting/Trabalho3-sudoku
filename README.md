@@ -1,13 +1,16 @@
 # Trabalho 3 — Raciocínio em NeSy AI: Sudoku 4x4 com LTN, LBM e MaxSAT
 
-**Disciplina:** Inteligência Artificial Neuro-Simbólica
+**Disciplina:** Fundamentos de IA, ICOMP/UFAM
+**Equipe:** Busnassum Mauricio Sambú, Cirus Alexandre Tinga e Paulo Ricardo Lima de Souza
 **Professor:** Edjard Mota — ICOMP/UFAM
 **Repositório:** https://github.com/Cirting/Trabalho3-sudoku
 
 Status: KB (R1–R5), LTN, LBM, MaxSAT com 3 heurísticas, experimentos
-(30 tabuleiros 4x4 × 3 seeds) e **bônus 9x9** (`sudoku_9x9/`) implementados.
-Análise crítica em [docs/ANALISE.md](docs/ANALISE.md); resultados resumidos
-em [Resultados](#resultados).
+(30 tabuleiros 4x4 × 3 seeds) e os bônus: **estratégias extras de raciocínio**,
+**Sudoku 9x9** (`sudoku_9x9/`) e **relatório no formato SBC**
+([relatorio.pdf](relatorio.pdf)). Análise crítica em
+[docs/ANALISE.md](docs/ANALISE.md); resultados resumidos em
+[Resultados](#resultados).
 
 ---
 

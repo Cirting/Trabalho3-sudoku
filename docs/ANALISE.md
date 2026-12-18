@@ -136,7 +136,7 @@ Degree e greedy empataram na prática. No LTN, degree obteve 86 sucessos, greedy
 
 #### 9. Qual método se beneficia mais do MaxSAT?
 
-O LTN, se bastar satisfazer a KB relaxada: 75,56% para 93,70%, contra 93,33% para 100% no LBM. Parte desse ganho, porém, vem de soltar pistas corretas. Em 26 execuções de tabuleiros que tinham solução, o LTN travou e o laço relaxou pistas sem necessidade. No LBM isso não ocorreu, e o reparo só atuou nos tabuleiros sem solução.
+O LTN, se bastar satisfazer a KB relaxada: 75,56% para 93,70%, contra 93,33% para 100% no LBM. Parte desse ganho, porém, vem de soltar pistas corretas. Em 41 execuções de tabuleiros que tinham solução, o LTN travou e o laço relaxou pistas sem necessidade. Em 26 delas, a solução final contrariou alguma pista original; em 12, ela coincidiu com as pistas mesmo assim; e três terminaram com violações. No LBM isso não ocorreu, e o reparo só atuou nos tabuleiros sem solução.
 
 #### 10. O LBM gera soluções a partir do vazio?
 
